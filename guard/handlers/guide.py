@@ -23,7 +23,7 @@ class GuideInput(StatesGroup):
 def site_link(key: str = "") -> str:
     if not config.SITE_URL:
         return ""
-    return f"{config.SITE_URL}/#{key}" if key else config.SITE_URL
+    return f"{config.SITE_URL}/help/#{key}" if key else f"{config.SITE_URL}/help/"
 
 
 # ---------- экраны ----------

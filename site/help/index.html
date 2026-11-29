@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Бакси Гард: справка</title>
+<meta name="description" content="Справка по Бакси Гарду, модератору для Telegram-чатов: подключение, защита, капча, роли, команды, игры, профиль, перенос чата.">
+<meta name="theme-color" content="#0f1720">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%232f6fc0'/%3E%3Cpath d='M12 4l7 2.6V12c0 4.3-3 7-7 8-4-1-7-3.7-7-8V6.6z' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#0f1720;--card:#17212b;--line:#263445;--text:#e8edf2;--mut:#93a3b5;--sub:#b7c4d1;--blue:#2f6fc0;--link:#6ab3f3;--green:#2e9b63}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+code{font:14px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.wrap{max-width:980px;margin:0 auto;padding:0 20px}
+.top{position:sticky;top:0;z-index:5;background:rgba(15,23,32,.92);backdrop-filter:blur(8px);border-bottom:1px solid #1f2c3a}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px}
+.logo{display:flex;align-items:center;gap:10px;color:var(--text);font-weight:700;font-size:18px}
+.logo i{width:34px;height:34px;border-radius:10px;background:var(--blue);display:inline-flex;align-items:center;justify-content:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;background:var(--blue);color:#fff;font-weight:600;white-space:nowrap}
+.btn.ghost{background:transparent;border:1px solid #33465b;color:var(--text)}.btn:hover{text-decoration:none;filter:brightness(1.1)}
+.hero{padding:48px 0 28px}
+.hero .kicker{color:var(--link);font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+.hero h1{margin:8px 0 12px;font-size:clamp(36px,7vw,56px);line-height:1.05;letter-spacing:-.02em}
+.hero p{margin:0 0 24px;color:var(--sub);font-size:18px;max-width:640px}
+.hero .acts{display:flex;flex-wrap:wrap;gap:10px}
+.finder{position:sticky;top:60px;z-index:4;background:var(--bg);padding:12px 0}
+.finder .box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+.finder label{position:absolute;left:-9999px}
+.finder input{width:100%;min-height:48px;border-radius:12px;border:1px solid #33465b;background:#0f1720;color:var(--text);padding:0 14px;font:16px Inter,system-ui,sans-serif}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:10px;background:#131c26;border-radius:12px;padding:4px}
+.tabs button{min-height:40px;border:0;border-radius:9px;background:transparent;color:var(--mut);font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--blue);color:#fff}
+.found{margin:8px 2px 0;font-size:13px;color:var(--mut)}
+.where{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:18px 0 8px}
+.where div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;border-top:3px solid var(--blue)}
+.where div+div{border-top-color:var(--green)}.where h3{margin:0 0 6px;font-size:18px}.where p{margin:0;color:var(--sub);font-size:15px}
+h2{font-size:26px;margin:40px 0 14px;letter-spacing:-.01em}
+.steps{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:16px}
+.steps li{display:flex;gap:14px;padding:16px 18px;border-top:1px solid #1f2c3a}.steps li:first-child{border-top:0}
+.steps .n{flex:0 0 32px;height:32px;border-radius:16px;background:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:700}
+.steps h4{margin:2px 0 2px;font-size:17px}.steps p{margin:0;color:var(--sub);font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.chips a{padding:6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--text);font-size:14px}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 18px 16px;margin:0 0 14px;scroll-margin-top:200px}
+.sec header{display:flex;gap:12px;align-items:flex-start}
+.sec .ico{flex:0 0 44px;height:44px;border-radius:12px;background:#1f3047;display:flex;align-items:center;justify-content:center;font-size:22px}
+.sec h3{margin:0;font-size:20px}.sec .lead{margin:2px 0 0;color:var(--sub);font-size:15px}
+.sec header div{flex:1;min-width:0}
+.who{flex:0 0 auto;font-size:12px;padding:3px 9px;border-radius:999px;background:#1f3047;color:#a9cdf5}
+.who-user{background:#173326;color:#8fe0b5}.who-admin{background:#3a2f12;color:#f0c86a}
+.sec ul{margin:12px 0 0;padding-left:20px;color:#d3dde6}.sec li{margin:4px 0}
+.cmds{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}
+.cmds b{font-size:13px;color:var(--mut);margin-right:4px}
+.cmd{display:inline-flex;gap:6px;align-items:center;background:#131c26;border:1px solid #2a3a4d;border-radius:8px;padding:3px 8px}
+.cmd i{font-style:normal;color:var(--mut);font-size:13px}
+.see{margin-top:12px;font-size:14px;color:var(--mut)}.see a{margin-left:8px;white-space:nowrap}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+th,td{text-align:left;padding:12px 16px;border-top:1px solid #1f2c3a;vertical-align:top}
+th{background:#131c26;color:var(--mut);font-size:13px;text-transform:uppercase;letter-spacing:.04em;border-top:0}
+td:first-child{white-space:nowrap;font-weight:600}td:last-child{color:var(--sub)}
+.tip{margin:28px 0;background:#13232f;border-left:4px solid var(--link);border-radius:12px;padding:16px 18px}
+.tip h3{margin:0 0 4px;font-size:18px}.tip p{margin:0;color:var(--sub)}
+.empty{display:none;text-align:center;color:var(--mut);padding:30px 0}
+footer{border-top:1px solid #1f2c3a;margin-top:40px;padding:24px 0 40px;color:var(--mut);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
+body.searching .static{display:none}
+@media (max-width:560px){.top .btn.ghost{display:none}.hero{padding-top:32px}td:first-child{white-space:normal}}
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap">
+  <a class="logo" href="/"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></i>Бакси Гард</a>
+  <div style="display:flex;gap:8px"><a class="btn ghost" href="/add">Добавить в чат</a><a class="btn" href="/bot">Открыть бота</a></div>
+</div></div>
+
+<main class="wrap">
+<section class="hero static">
+  <div class="kicker">Справка</div>
+  <h1>Бакси Гард</h1>
+  <p>Модератор для Telegram-чатов: защита от спама и ботов, роли команды, игры со списком, профиль и свой ник.</p>
+  <div class="acts"><a class="btn" href="/add">Добавить в чат</a><a class="btn ghost" href="/bot">Открыть бота</a></div>
+</section>
+
+<div class="finder"><div class="box">
+  <label for="q">Найти команду или функцию</label>
+  <input id="q" type="search" placeholder="Найти команду или функцию: капча, мут, перенос…" autocomplete="off">
+  <div class="tabs" role="group" aria-label="Для кого">
+    <button type="button" data-tab="all" aria-pressed="true">Все</button>
+    <button type="button" data-tab="user" aria-pressed="false">Участнику</button>
+    <button type="button" data-tab="admin" aria-pressed="false">Админу</button>
+  </div>
+  <p class="found" id="found">Показаны все разделы: 13</p>
+</div></div>
+
+<div class="where static">
+  <div><h3>👤 В личке бота</h3><p>Кнопки внизу: профиль и ник, настройки ваших чатов, справка, перенос чата, связь с разработчиком.</p></div>
+  <div><h3>💬 В чате</h3><p>Команды модерации и игр, капча и приветствие новичков, профиль и активность участников.</p></div>
+</div>
+
+<section class="static"><h2>🚀 Быстрый старт</h2><ol class="steps"><li><span class="n">1</span><div><h4>Откройте бота</h4><p>Напишите боту в личку /start. Появятся кнопки внизу.</p></div></li><li><span class="n">2</span><div><h4>Добавьте в чат</h4><p>Кнопка «➕ Добавить в чат», дайте боту права администратора.</p></div></li><li><span class="n">3</span><div><h4>Быстрая настройка</h4><p>⚙️ Мои чаты → чат → «⚡ Быстрая настройка»: защита включится сразу.</p></div></li><li><span class="n">4</span><div><h4>Раздайте роли</h4><p>В чате ответом на сообщение человека: «роль», выбрать кнопкой.</p></div></li></ol></section>
+
+<section><h2 class="static">📚 Разделы</h2>
+  <nav class="chips static"><a href="#start">🚀 Начало</a><a href="#setup">⚙️ Карточка чата</a><a href="#protect">🛡 Защита</a><a href="#newcomers">👋 Новички</a><a href="#team">👥 Роли и команда</a><a href="#moderation">⚖️ Модерация</a><a href="#games">🎮 Игры</a><a href="#triggers">🧩 Триггеры</a><a href="#design">🎨 Тексты бота</a><a href="#profile">👤 Профиль и ник</a><a href="#move">🧰 Перенос и владелец</a><a href="#baxi">🤝 Вместе с Бакси</a><a href="#support">🆘 Связь с разработчиком</a></nav>
+  <div id="list">
+<article class="sec" id="start" data-who="admin" data-text="начало подключить модератора к чату и включить защиту за минуту. добавьте бота в группу и сделайте администратором: удаление сообщений, блокировка, закреп, приглашения. откройте личку бота: ⚙️ мои чаты → ваш чат. нажмите «⚡ быстрая настройка»: включатся антиспам, капча кнопкой, удаление «вошел/вышел» и автоматический режим атаки. остальное настраивается в разделах карточки чата. в самом чате: «настройки» или /settings дает кнопку, которая открывает настройки этого чата в личке. начало старт подключить добавить права быстрая настройка настройки /settings кнопка, которая открывает настройки этого чата в личке /chat /chat чат и права бота: чего не хватает">
+  <header><span class="ico">🚀</span><div><h3>Начало</h3><p class="lead">Подключить модератора к чату и включить защиту за минуту.</p></div>
+  <span class="who who-admin">Админам</span></header>
+  <ul><li>Добавьте бота в группу и сделайте администратором: удаление сообщений, блокировка, закреп, приглашения.</li><li>Откройте личку бота: ⚙️ Мои чаты → ваш чат.</li><li>Нажмите «⚡ Быстрая настройка»: включатся антиспам, капча кнопкой, удаление «вошёл/вышел» и автоматический режим атаки.</li><li>Остальное настраивается в разделах карточки чата. В самом чате: «настройки» или /settings даёт кнопку, которая открывает настройки этого чата в личке.</li></ul><div class="cmds"><b>Команды</b><span class="cmd" title="кнопка, которая открывает настройки этого чата в личке"><code>настройки</code><i>/settings</i></span><span class="cmd" title="чат и права бота: чего не хватает"><code>/chat</code></span></div><div class="see">Смотрите также: <a href="#setup">⚙️ Карточка чата</a><a href="#protect">🛡 Защита</a></div>
+</article>
+<article class="sec" id="setup" data-who="admin" data-text="карточка чата все настройки чата в личке бота, по разделам. сверху число участников и тариф, ниже статус: 🟢 включено, 🔴 выключено, внизу подсказка, что сделать дальше. 🛡 защита: антиспам, стоп-слова, разрешенные сайты, режим атаки, чистота, наказания. 👥 команда: роли, белый список, владелец и заместитель. 🎨 оформление: приветствие, тексты бота, триггеры. 📜 журнал: каждое действие с причиной, можно вести в отдельный канал. ℹ️ о чате и перенос: паспорт чата и перенос в другой чат. настройки панель карточка разделы settings настройки /settings открыть настройки этого чата в личке">
+  <header><span class="ico">⚙️</span><div><h3>Карточка чата</h3><p class="lead">Все настройки чата в личке бота, по разделам.</p></div>
+  <span class="who who-admin">Админам</span></header>
+  <ul><li>Сверху число участников и тариф, ниже статус: 🟢 включено, 🔴 выключено, внизу подсказка, что сделать дальше.</li><li>🛡 Защита: антиспам, стоп-слова, разрешённые сайты, режим атаки, чистота, наказания.</li><li>👥 Команда: роли, белый список, владелец и заместитель.</li><li>🎨 Оформление: приветствие, тексты бота, триггеры.</li><li>📜 Журнал: каждое действие с причиной, можно вести в отдельный канал.</li><li>ℹ️ О чате и перенос: паспорт чата и перенос в другой чат.</li></ul><div class="cmds"><b>Команды</b><span class="cmd" title="открыть настройки этого чата в личке"><code>настройки</code><i>/settings</i></span></div><div class="see">Смотрите также: <a href="#protect">🛡 Защита</a><a href="#team">👥 Роли и команда</a><a href="#design">🎨 Тексты бота</a></div>
+</article>
+<article class="sec" id="protect" data-who="admin" data-text="защита автоматика удаляет спам и не пускает ботов. админов, роли бота и белый список не трогает. антиспам: ссылки в первые сутки после вступления, пересылки, кнопки, мошенничество. что делать: удалить, удалить и предупредить, мут на час, бан. стоп-слова: недопустимая лексика удаляется, список слов свой. разрешенные сайты: ссылки на них не считаются спамом. режим атаки: при наплыве новичков бот сам закрывает вход, вручную: /attack. чистота: удалять «вошел», «вышел», закрепы, смену фото и названия; команды админов и ответы бота через несколько секунд. наказания: сколько предупреждений до мута или бана и когда они сгорают. антиспам спам ссылки стоп-слова мат атака рейд чистота служебные /attack /attack включить или выключить режим атаки вручную">
+  <header><span class="ico">🛡</span><div><h3>Защита</h3><p class="lead">Автоматика удаляет спам и не пускает ботов. Админов, роли бота и белый список не трогает.</p></div>
+  <span class="who who-admin">Админам</span></header>
+  <ul><li>Антиспам: ссылки в первые сутки после вступления, пересылки, кнопки, мошенничество. Что делать: удалить, удалить и предупредить, мут на час, бан.</li><li>Стоп-слова: недопустимая лексика удаляется, список слов свой.</li><li>Разрешённые сайты: ссылки на них не считаются спамом.</li><li>Режим атаки: при наплыве новичков бот сам закрывает вход, вручную: /attack.</li><li>Чистота: удалять «вошёл», «вышел», закрепы, смену фото и названия; команды админов и ответы бота через несколько секунд.</li><li>Наказания: сколько предупреждений до мута или бана и когда они сгорают.</li></ul><div class="cmds"><b>Команды</b><span class="cmd" title="включить или выключить режим атаки вручную"><code>/attack</code></span></div><div class="see">Смотрите также: <a href="#newcomers">👋 Новички: капча и приветствие</a><a href="#moderation">⚖️ Модерация</a></div>
+</article>
+<article class="sec" id="newcomers" data-who="admin" data-text="новички: капча и приветствие проверка новичка и приветствие от гарда, следом фраза от бакси. капча на выбор: кнопка «я не бот», пример или эмодзи. время на ответ и что делать с не прошедшим: удалить, запретить писать, заблокировать. приветствие: свой текст с премиум-эмодзи, картинкой, видео и кнопками. можно удалять через минуту, пять или час. если в чате есть бакси, после приветствия он добавляет пару слов от себя. капча приветствие новичок вход welcome captcha бот +приветствие /setwelcome ответом на сообщение: сделать его приветствием приветствие /welcome показать, как выглядит приветствие -приветствие /welcomeoff выключить приветствие капча кнопка /captcha button капча: кнопка, пример или эмодзи капча выкл /captcha off выключить капчу">
+  <header><span class="ico">👋</span><div><h3>Новички: капча и приветствие</h3><p class="lead">Проверка новичка и приветствие от Гарда, следом фраза от Бакси.</p></div>
+  <span class="who who-admin">Админам</span></header>
+  <ul><li>Капча на выбор: кнопка «Я не бот», пример или эмодзи. Время на ответ и что делать с не прошедшим: удалить, запретить писать, заблокировать.</li><li>Приветствие: свой текст с премиум-эмодзи, картинкой, видео и кнопками. Можно удалять через минуту, пять или час.</li><li>Если в чате есть Бакси, после приветствия он добавляет пару слов от себя.</li></ul><div class="cmds"><b>Команды</b><span class="cmd" title="ответом на сообщение: сделать его приветствием"><code>+приветствие</code><i>/setwelcome</i></span><span class="cmd" title="показать, как выглядит приветствие"><code>приветствие</code><i>/welcome</i></span><span class="cmd" title="выключить приветствие"><code>-приветствие</code><i>/welcomeoff</i></span><span class="cmd" title="капча: кнопка, пример или эмодзи"><code>капча кнопка</code><i>/captcha button</i></span><span class="cmd" title="выключить капчу"><code>капча выкл</code><i>/captcha off</i></span></div><div class="see">Смотрите также: <a href="#protect">🛡 Защита</a><a href="#design">🎨 Тексты бота</a></div>
+</article>
+<article class="sec" id="team" data-who="admin" data-text="роли и команда права в боте раздаются ролями. админка в telegram сама ничего не дает. ⭐ админ: все, кроме передачи чата. назначает только владелец. 🛡 модератор: мут, бан, предупреждения, чистка, белый список, журнал. 🔰 младший модератор: мут, предупреждения, удаление сообщений, без банов. 🎮 ведущий игр: игры, списки, топы, рандом, без модерации. назначить: ответом на сообщение человека «роль» и выбрать кнопкой. белый список: человека не проверяют антиспам и капча. роль роли админ модератор ведущий права белый список доверие роль /role ответом: выбрать роль человеку кнопкой /allow /allow ответом: в белый список /unallow /unallow ответом: убрать из белого списка">
+  <header><span class="ico">👥</span><div><h3>Роли и команда</h3><p class="lead">Права в боте раздаются ролями. Админка в Telegram сама ничего не даёт.</p></div>
+  <span class="who who-admin">Админам</span></header>
+  <ul><li>⭐ Админ: всё, кроме передачи чата. Назначает только владелец.</li><li>🛡 Модератор: мут, бан, предупреждения, чистка, белый список, журнал.</li><li>🔰 Младший модератор: мут, предупреждения, удаление сообщений, без банов.</li><li>🎮 Ведущий игр: игры, списки, топы, рандом, без модерации.</li><li>Назначить: ответом на сообщение человека «роль» и выбрать кнопкой.</li><li>Белый список: человека не проверяют антиспам и капча.</li></ul><div class="cmds"><b>Команды</b><span class="cmd" title="ответом: выбрать роль человеку кнопкой"><code>роль</code><i>/role</i></span><span class="cmd" title="ответом: в белый список"><code>/allow</code></span><span class="cmd" title="ответом: убрать из белого списка"><code>/unallow</code></span></div><div class="see">Смотрите также: <a href="#move">🧰 Перенос и владелец</a><a href="#moderation">⚖️ Модерация</a></div>
+</article>
+<article class="sec" id="moderation" data-who="admin" data-text="модерация команды ответом на сообщение, по @username или id. время: 30m, 2h, 3d, 1w. причину можно дописать после времени: «мут 2h флуд». на лимите предупреждений наказание срабатывает само, счет начинается заново. каждое действие попадает в журнал с причиной и модератором. команда и ответ бота сами исчезают через несколько секунд, это меняется в разделе чистота. мут бан кик варн предупреждение наказание удалить закреп mute ban мут /mute запретить писать: мут 2h флуд размут /unmute снять мут варн /warn предупреждение снять варн /unwarn снять последнее предупреждение варны /warns предупреждения человека бан /ban заблокировать: бан 3d спам разбан /unban разблокировать кик /kick выгнать без бана /del /del удалить сообщение /pin /pin закрепить /unpin /unpin открепить /link /link ссылка-приглашение">
+  <header><span class="ico">⚖️</span><div><h3>Модерация</h3><p class="lead">Команды ответом на сообщение, по @username или ID. Время: 30m, 2h, 3d, 1w.</p></div>
+  <span class="who who-admin">Админам</span></header>
+  <ul><li>Причину можно дописать после времени: «мут 2h флуд».</li><li>На лимите предупреждений наказание срабатывает само, счёт начинается заново.</li><li>Каждое действие попадает в журнал с причиной и модератором.</li><li>Команда и ответ бота сами исчезают через несколько секунд, это меняется в разделе Чистота.</li></ul><div class="cmds"><b>Команды</b><span class="cmd" title="запретить писать: мут 2h флуд"><code>мут</code><i>/mute</i></span><span class="cmd" title="снять мут"><code>размут</code><i>/unmute</i></span><span class="cmd" title="предупреждение"><code>варн</code><i>/warn</i></span><span class="cmd" title="снять последнее предупреждение"><code>снять варн</code><i>/unwarn</i></span><span class="cmd" title="предупреждения человека"><code>варны</code><i>/warns</i></span><span class="cmd" title="заблокировать: бан 3d спам"><code>бан</code><i>/ban</i></span><span class="cmd" title="разблокировать"><code>разбан</code><i>/unban</i></span><span class="cmd" title="выгнать без бана"><code>кик</code><i>/kick</i></span><span class="cmd" title="удалить сообщение"><code>/del</code></span><span class="cmd" title="закрепить"><code>/pin</code></span><span class="cmd" title="открепить"><code>/unpin</code></span><span class="cmd" title="ссылка-приглашение"><code>/link</code></span></div><div class="see">Смотрите также: <a href="#team">👥 Роли и команда</a><a href="#protect">🛡 Защита</a></div>
+</article>
+<article class="sec" id="games" data-who="all" data-text="игры списки на игру прямо в чате. запускают ведущие игр, админы и модераторы. /game: выбрать игру и способ записи, по хэштегу или кнопкой «записаться». список закрепляется сам. фк: записаться можно, только набрав нужное число сообщений с начала игры. топ: отметить лучших игроков ответом, на игру или на срок. рандом: случайное число до заданного. игра игры рулетка список фк топ рандом хэштег game /game /game запустить игру со списком /list /list показать список игры закрыть список /close закрыть запись открыть список /open открыть запись снова фк 30 /fk 30 записаться можно с 30 сообщений рандом 36 /random 36 случайное число +топ /top ответом: в топ -топ /untop ответом: убрать из топа +в список /add ответом: добавить в список убрать 3 /remove 3 убрать третьего закончить игру /endgame закончить игру">
+  <header><span class="ico">🎮</span><div><h3>Игры</h3><p class="lead">Списки на игру прямо в чате. Запускают ведущие игр, админы и модераторы.</p></div>
+  <span class="who who-all">Всем</span></header>
+  <ul><li>/game: выбрать игру и способ записи, по хэштегу или кнопкой «Записаться». Список закрепляется сам.</li><li>ФК: записаться можно, только набрав нужное число сообщений с начала игры.</li><li>Топ: отметить лучших игроков ответом, на игру или на срок.</li><li>Рандом: случайное число до заданного.</li></ul><div class="cmds"><b>Команды</b><span class="cmd" title="запустить игру со списком"><code>/game</code></span><span class="cmd" title="показать список игры"><code>/list</code></span><span class="cmd" title="закрыть запись"><code>закрыть список</code><i>/close</i></span><span class="cmd" title="открыть запись снова"><code>открыть список</code><i>/open</i></span><span class="cmd" title="записаться можно с 30 сообщений"><code>фк 30</code><i>/fk 30</i></span><span class="cmd" title="случайное число"><code>рандом 36</code><i>/random 36</i></span><span class="cmd" title="ответом: в топ"><code>+топ</code><i>/top</i></span><span class="cmd" title="ответом: убрать из топа"><code>-топ</code><i>/untop</i></span><span class="cmd" title="ответом: добавить в список"><code>+в список</code><i>/add</i></span><span class="cmd" title="убрать третьего"><code>убрать 3</code><i>/remove 3</i></span><span class="cmd" title="закончить игру"><code>закончить игру</code><i>/endgame</i></span></div><div class="see">Смотрите также: <a href="#profile">👤 Профиль и ник</a></div>
+</article>
+<article class="sec" id="triggers" data-who="admin" data-text="триггеры бот отвечает заготовкой на слово: правила, ссылки, мемы. ответом на сообщение (текст, фото, стикер, видео): «+триггер слово». кто напишет это слово, получит ответ бота. удалить: «-триггер слово». список: «триггеры». триггер автоответ заготовка trigger +триггер слово +trigger ответом: бот будет отвечать этим на слово -триггер слово -trigger удалить триггер триггеры /triggers список триггеров">
+  <header><span class="ico">🧩</span><div><h3>Триггеры</h3><p class="lead">Бот отвечает заготовкой на слово: правила, ссылки, мемы.</p></div>
+  <span class="who who-admin">Админам</span></header>
+  <ul><li>Ответом на сообщение (текст, фото, стикер, видео): «+триггер слово».</li><li>Кто напишет это слово, получит ответ бота.</li><li>Удалить: «-триггер слово». Список: «триггеры».</li></ul><div class="cmds"><b>Команды</b><span class="cmd" title="ответом: бот будет отвечать этим на слово"><code>+триггер слово</code><i>+trigger</i></span><span class="cmd" title="удалить триггер"><code>-триггер слово</code><i>-trigger</i></span><span class="cmd" title="список триггеров"><code>триггеры</code><i>/triggers</i></span></div><div class="see">Смотрите также: <a href="#design">🎨 Тексты бота</a></div>
+</article>
+<article class="sec" id="design" data-who="admin" data-text="тексты бота любое сообщение бота в вашем чате можно переписать. карточка чата → 🎨 оформление → ✉️ тексты: выбрать сообщение и прислать свой вариант. можно премиум-эмодзи, картинку, видео, гифку и кнопки-ссылки. подстановки вроде {user}, {reason}, {duration} бот заменит сам. «вернуть стандартный» отменяет свой вариант. тексты сообщения оформление премиум эмодзи кнопки">
+  <header><span class="ico">🎨</span><div><h3>Тексты бота</h3><p class="lead">Любое сообщение бота в вашем чате можно переписать.</p></div>
+  <span class="who who-admin">Админам</span></header>
+  <ul><li>Карточка чата → 🎨 Оформление → ✉️ Тексты: выбрать сообщение и прислать свой вариант.</li><li>Можно премиум-эмодзи, картинку, видео, гифку и кнопки-ссылки.</li><li>Подстановки вроде {user}, {reason}, {duration} бот заменит сам.</li><li>«Вернуть стандартный» отменяет свой вариант.</li></ul><div class="see">Смотрите также: <a href="#newcomers">👋 Новички: капча и приветствие</a><a href="#triggers">🧩 Триггеры</a></div>
+</article>
+<article class="sec" id="profile" data-who="user" data-text="профиль и ник профиль, ник и стикер. все через кнопки в личке бота. личка бота → 👤 профиль: ник, баланс монет бакси, стикер профиля. ник покупается за 5000 монет бакси, со шрифтом и премиум-эмодзи. виден в обоих ботах. стикер профиля показывается перед карточкой, когда кто-то смотрит ваш профиль в чате. в чате: «профиль» или /profile, ответом: профиль другого человека. профиль ник стикер монеты баланс статистика активность профиль /profile свой профиль, ответом: чужой стата /stat активность чата инфо /info паспорт чата">
+  <header><span class="ico">👤</span><div><h3>Профиль и ник</h3><p class="lead">Профиль, ник и стикер. Всё через кнопки в личке бота.</p></div>
+  <span class="who who-user">Участникам</span></header>
+  <ul><li>Личка бота → 👤 Профиль: ник, баланс монет Бакси, стикер профиля.</li><li>Ник покупается за 5000 монет Бакси, со шрифтом и премиум-эмодзи. Виден в обоих ботах.</li><li>Стикер профиля показывается перед карточкой, когда кто-то смотрит ваш профиль в чате.</li><li>В чате: «профиль» или /profile, ответом: профиль другого человека.</li></ul><div class="cmds"><b>Команды</b><span class="cmd" title="свой профиль, ответом: чужой"><code>профиль</code><i>/profile</i></span><span class="cmd" title="активность чата"><code>стата</code><i>/stat</i></span><span class="cmd" title="паспорт чата"><code>инфо</code><i>/info</i></span></div><div class="see">Смотрите также: <a href="#games">🎮 Игры</a><a href="#baxi">🤝 Вместе с Бакси</a></div>
+</article>
+<article class="sec" id="move" data-who="admin" data-text="перенос и владелец чат удалили, заблокировали или сделали новый: настройки переезжают за минуту. личка → 🧰 перенос чата: откуда, куда и что переносить. старый чат может быть уже удален. переносятся настройки, тексты, триггеры; по выбору роли, предупреждения, бан-лист, активность, тариф и данные бакси. заместитель владельца: если аккаунт владельца удалят или заблокируют, заместитель запрашивает права, и если никто не отклонит, становится владельцем в боте. без заместителя поможет разработчик через «🆘 связь с разработчиком». перенос новый чат удалили заблокировали владелец заместитель backup">
+  <header><span class="ico">🧰</span><div><h3>Перенос и владелец</h3><p class="lead">Чат удалили, заблокировали или сделали новый: настройки переезжают за минуту.</p></div>
+  <span class="who who-admin">Админам</span></header>
+  <ul><li>Личка → 🧰 Перенос чата: откуда, куда и что переносить. Старый чат может быть уже удалён.</li><li>Переносятся настройки, тексты, триггеры; по выбору роли, предупреждения, бан-лист, активность, тариф и данные Бакси.</li><li>Заместитель владельца: если аккаунт владельца удалят или заблокируют, заместитель запрашивает права, и если никто не отклонит, становится владельцем в боте.</li><li>Без заместителя поможет разработчик через «🆘 Связь с разработчиком».</li></ul><div class="see">Смотрите также: <a href="#support">🆘 Связь с разработчиком</a><a href="#team">👥 Роли и команда</a></div>
+</article>
+<article class="sec" id="baxi" data-who="all" data-text="вместе с бакси бакси отвечает в чате, ведет монеты и игры. гард модерирует. боты связаны. новичка после капчи приветствует гард, следом пишет бакси. бакси не отвечает тем, у кого мут, а забаненных убирает из игр. ник за монеты бакси виден в обоих ботах. при переносе чата бакси переносит свои данные вместе с гардом. бакси монеты вместе связка">
+  <header><span class="ico">🤝</span><div><h3>Вместе с Бакси</h3><p class="lead">Бакси отвечает в чате, ведёт монеты и игры. Гард модерирует. Боты связаны.</p></div>
+  <span class="who who-all">Всем</span></header>
+  <ul><li>Новичка после капчи приветствует Гард, следом пишет Бакси.</li><li>Бакси не отвечает тем, у кого мут, а забаненных убирает из игр.</li><li>Ник за монеты Бакси виден в обоих ботах.</li><li>При переносе чата Бакси переносит свои данные вместе с Гардом.</li></ul><div class="see">Смотрите также: <a href="#profile">👤 Профиль и ник</a><a href="#move">🧰 Перенос и владелец</a></div>
+</article>
+<article class="sec" id="support" data-who="all" data-text="связь с разработчиком вопрос, ошибка или идея: напишите из лички бота. личка → 🆘 связь с разработчиком: выбрать чат и тему, написать, можно со скриншотом. бот сам приложит данные о чате, отвечать на вопросы о нем не нужно. ответ придет в личку бота с кнопками «ответить» и «вопрос решен». поддержка разработчик ошибка вопрос связь контакт">
+  <header><span class="ico">🆘</span><div><h3>Связь с разработчиком</h3><p class="lead">Вопрос, ошибка или идея: напишите из лички бота.</p></div>
+  <span class="who who-all">Всем</span></header>
+  <ul><li>Личка → 🆘 Связь с разработчиком: выбрать чат и тему, написать, можно со скриншотом.</li><li>Бот сам приложит данные о чате, отвечать на вопросы о нём не нужно.</li><li>Ответ придёт в личку бота с кнопками «Ответить» и «Вопрос решён».</li></ul><div class="see">Смотрите также: <a href="#move">🧰 Перенос и владелец</a></div>
+</article></div>
+  <p class="empty" id="empty">Ничего не нашлось. Попробуйте другое слово: капча, мут, роль, перенос.</p>
+</section>
+
+<section class="static"><h2>🔐 Роли и что они могут</h2>
+  <table><thead><tr><th>Роль</th><th>Что доступно</th></tr></thead><tbody><tr><td>👤 Участник</td><td>Профиль, ник, активность, игры</td></tr><tr><td>🎮 Ведущий игр</td><td>Игры, списки, топы, рандом</td></tr><tr><td>🔰 Мл. модератор</td><td>Мут, предупреждения, удаление сообщений</td></tr><tr><td>🛡 Модератор</td><td>Плюс баны, белый список, триггеры, режим атаки</td></tr><tr><td>⭐ Админ</td><td>Все настройки чата, роли, тексты</td></tr><tr><td>👑 Владелец</td><td>Создатель чата: всё, плюс назначение админов и перенос</td></tr></tbody></table>
+</section>
+
+<div class="tip static"><h3>💡 Команда не сработала?</h3>
+  <p>Пишите команду отдельным сообщением. Для действий с человеком отвечайте на его сообщение. Бот выполняет команды
+  только от тех, у кого есть роль в чате: админка в Telegram сама прав в боте не даёт.</p></div>
+</main>
+
+<footer><div class="wrap">
+  <span>Бакси Гард · работает вместе с ботом Бакси</span>
+  <span>Вопрос или ошибка: <a href="/support">написать разработчику</a></span>
+</div></footer>
+
+<script>
+(function () {
+  var q = document.getElementById('q'), found = document.getElementById('found'), empty = document.getElementById('empty');
+  var secs = Array.prototype.slice.call(document.querySelectorAll('.sec'));
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tabs button'));
+  var tab = 'all';
+  var pre = new URLSearchParams(location.search).get('q');
+  if (pre) q.value = pre;
+  var names = {all: 'все разделы', user: 'разделы для участника', admin: 'разделы для админа'};
+  function apply() {
+    var text = q.value.trim().toLowerCase().replace(/ё/g, 'е').replace(/^[\/+-]/, '');
+    var shown = 0;
+    secs.forEach(function (s) {
+      var who = s.getAttribute('data-who');
+      var okTab = tab === 'all' || who === tab || who === 'all';
+      var okText = !text || s.getAttribute('data-text').indexOf(text) !== -1;
+      s.style.display = okTab && okText ? '' : 'none';
+      if (okTab && okText) shown++;
+    });
+    document.body.classList.toggle('searching', !!text);
+    empty.style.display = shown ? 'none' : 'block';
+    found.textContent = text ? 'Найдено: ' + shown : 'Показаны ' + names[tab] + ': ' + shown;
+  }
+  q.addEventListener('input', apply);
+  tabs.forEach(function (b) {
+    b.addEventListener('click', function () {
+      tab = b.getAttribute('data-tab');
+      tabs.forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      apply();
+    });
+  });
+  apply();
+})();
+</script>
+</body>
+</html>

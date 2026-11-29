@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Сайт-справка модератора на своём поддомене с HTTPS (сертификат выпускается и продлевается сам).
-#   bash /opt/baxi-guard/deploy/site.sh guard.satpaev.ceo
-# Перед запуском в DNS домена должна быть A-запись поддомена (guard) на IP этого сервера.
+#   bash /opt/baxi-guard/deploy/site.sh baksi-guard.pro
+# Перед запуском в DNS домена должны быть A-записи @ и www на IP этого сервера (для поддомена: его запись).
+# Для домена без поддомена www.домен перекидывает на домен.
 # Делает: ставит Caddy (если нет), собирает страницу из guard/guide.py, короткие ссылки /bot, /add, /support
 # ведут к боту, прописывает SITE_URL в .env модератора (кнопки «На сайте» в справке) и перезапускает его.
 # Сайт Бакси (deploy/site.sh Бакси) не трогает: у модератора свой файл /etc/caddy/sites/guard.caddy.
@@ -9,7 +10,10 @@ set -euo pipefail
 trap 'echo "❌ Остановился на строке $LINENO: $BASH_COMMAND"' ERR
 [ "$(id -u)" = 0 ] || { echo "Запускать от root"; exit 1; }
 DOMAIN="${1:-}"
-[ -n "$DOMAIN" ] || { echo "Укажи поддомен: bash $0 guard.satpaev.ceo"; exit 1; }
+[ -n "$DOMAIN" ] || { echo "Укажи домен: bash $0 baksi-guard.pro"; exit 1; }
+DOMAIN="${DOMAIN#https://}"; DOMAIN="${DOMAIN%%/*}"; DOMAIN="${DOMAIN#www.}"
+WWW=""
+[ "$(echo "$DOMAIN" | tr -cd '.' | wc -c)" = 1 ] && WWW="www.$DOMAIN"   # корневой домен: ещё и www
 DIR=/opt/baxi-guard
 WEB=/var/www/guard
 
@@ -18,7 +22,11 @@ MYIP=$(curl -fsS4 --max-time 5 https://api.ipify.org || true)
 DNSIP=$(getent ahostsv4 "$DOMAIN" | awk 'NR==1 {print $1}' || true)
 if [ -n "$MYIP" ] && [ "$DNSIP" != "$MYIP" ]; then
     echo "⚠️ $DOMAIN указывает на ${DNSIP:-ничего}, а этот сервер $MYIP."
-    echo "   В DNS домена добавь A-запись: ${DOMAIN%%.*} → $MYIP, подожди 5-30 минут и запусти снова."
+    if [ -n "$WWW" ]; then
+        echo "   В DNS домена добавь A-записи: @ → $MYIP и www → $MYIP, подожди 5-30 минут и запусти снова."
+    else
+        echo "   В DNS домена добавь A-запись: ${DOMAIN%%.*} → $MYIP, подожди 5-30 минут и запусти снова."
+    fi
     exit 1
 fi
 
@@ -45,8 +53,13 @@ BOT=$(curl -fsS "https://api.telegram.org/bot${TOKEN}/getMe" \
 [ -n "$BOT" ] || { echo "Не узнал юзернейм модератора, проверь BOT_TOKEN в $DIR/.env"; exit 1; }
 
 mkdir -p /etc/caddy/sites
+WWW_BLOCK=""
+[ -n "$WWW" ] && WWW_BLOCK="$WWW {
+    redir https://$DOMAIN{uri} permanent
+}"
 cat > /etc/caddy/sites/guard.caddy <<CADDY
-# Сгенерировано /opt/baxi-guard/deploy/site.sh: справка модератора
+# Сгенерировано /opt/baxi-guard/deploy/site.sh: сайт модератора (главная и справка /help)
+$WWW_BLOCK
 $DOMAIN {
     encode zstd gzip
     redir /bot     https://t.me/$BOT 302

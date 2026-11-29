@@ -1,4 +1,4 @@
-"""Сайт-справка из guard/guide.py: одна страница site/index.html, без внешних скриптов.
+"""Сайт: главная (site_src/index.html, витрина с живым чатом и снимками) и справка site/help/ из guard/guide.py.
 
     python tools/build_site.py
 
@@ -14,7 +14,10 @@ sys.path.insert(0, str(ROOT))
 
 from guard import guide  # noqa: E402
 
+import shutil  # noqa: E402
+
 OUT = ROOT / "site"
+SRC = ROOT / "site_src"
 
 
 def esc(text: str) -> str:
@@ -125,7 +128,7 @@ body.searching .static{{display:none}}
 </head>
 <body>
 <div class="top"><div class="wrap">
-  <a class="logo" href="#"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></i>Бакси Гард</a>
+  <a class="logo" href="/"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></i>Бакси Гард</a>
   <div style="display:flex;gap:8px"><a class="btn ghost" href="/add">Добавить в чат</a><a class="btn" href="/bot">Открыть бота</a></div>
 </div></div>
 
@@ -181,6 +184,8 @@ body.searching .static{{display:none}}
   var secs = Array.prototype.slice.call(document.querySelectorAll('.sec'));
   var tabs = Array.prototype.slice.call(document.querySelectorAll('.tabs button'));
   var tab = 'all';
+  var pre = new URLSearchParams(location.search).get('q');
+  if (pre) q.value = pre;
   var names = {{all: 'все разделы', user: 'разделы для участника', admin: 'разделы для админа'}};
   function apply() {{
     var text = q.value.trim().toLowerCase().replace(/ё/g, 'е').replace(/^[\\/+-]/, '');
@@ -213,10 +218,13 @@ body.searching .static{{display:none}}
 
 
 def main() -> None:
-    OUT.mkdir(exist_ok=True)
-    (OUT / "index.html").write_text(build(), encoding="utf-8")
+    if OUT.exists():
+        shutil.rmtree(OUT)
+    (OUT / "help").mkdir(parents=True)
+    shutil.copytree(SRC, OUT, dirs_exist_ok=True)          # главная и картинки
+    (OUT / "help" / "index.html").write_text(build(), encoding="utf-8")
     (OUT / "robots.txt").write_text("User-agent: *\nAllow: /\n", encoding="utf-8")
-    print(f"site/index.html: {len(guide.SECTIONS)} разделов")
+    print(f"site/: главная и справка ({len(guide.SECTIONS)} разделов)")
 
 
 if __name__ == "__main__":
