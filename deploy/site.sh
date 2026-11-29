@@ -30,6 +30,22 @@ if [ -n "$MYIP" ] && [ "$DNSIP" != "$MYIP" ]; then
     exit 1
 fi
 
+# порт 80/443 занят другим веб-сервером: Caddy не запустится, а домен покажет «Welcome to nginx»
+for web in nginx apache2; do
+    if systemctl is-active --quiet "$web" 2>/dev/null; then
+        own=$(find /etc/nginx/sites-enabled /etc/nginx/conf.d /etc/apache2/sites-enabled -type f -o -type l 2>/dev/null \
+              | grep -vE '/(default|000-default\.conf)$' | head -1 || true)
+        if [ -z "$own" ]; then
+            echo "Отключаю $web: стоит только его заглушка, а сайтом занимается Caddy"
+            systemctl disable --now "$web" >/dev/null 2>&1
+        else
+            echo "❌ На сервере работает $web со своими сайтами ($own). Он занимает порт 80/443."
+            echo "   Если он не нужен: systemctl disable --now $web и запусти скрипт снова."
+            exit 1
+        fi
+    fi
+done
+
 if ! command -v caddy >/dev/null; then
     echo "Ставлю Caddy (веб-сервер с автоматическим HTTPS)..."
     apt-get update -q
