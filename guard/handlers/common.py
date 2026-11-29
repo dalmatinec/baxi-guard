@@ -87,6 +87,19 @@ async def profile_cmd(message: Message, chat_row: dict, allowed: bool) -> None:
     await profile.send(message.bot, chat_row, who, reply_to=message)
 
 
+@router.callback_query(F.data.startswith("pfc:"))
+async def profile_toggle(cb: CallbackQuery, bot: Bot) -> None:
+    """▾ Подробнее / ▴ Свернуть под карточкой профиля в чате."""
+    from guard import profile
+    parts = cb.data.split(":")
+    if len(parts) != 3 or not parts[2].lstrip("-").isdigit() or cb.message is None:
+        await cb.answer()
+        return
+    chat = await db.ensure_chat(cb.message.chat.id)
+    await profile.switch(bot, chat, cb.message, int(parts[2]), parts[1] == "f")
+    await cb.answer()
+
+
 # ---------- бота добавили, повысили, убрали ----------
 
 @router.my_chat_member(F.chat.type.in_({"group", "supergroup"}))

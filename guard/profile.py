@@ -1,6 +1,7 @@
 """Профиль участника: /profile, «профиль», «мой профиль». Ответом на сообщение: профиль того человека.
 
-Текст из шаблона «profile» (✉️ Тексты): админ чата может переписать его, добавить картинку и кнопки.
+Сначала короткая карточка («profile_short»), кнопка «▾ Подробнее» раскрывает полную («profile») на месте,
+«▴ Свернуть» сворачивает. Обе меняются в ✉️ Тексты. Стикер профиля идёт первым, карточка отвечает на него.
 Активность и предупреждения модератор знает сам, репутацию, ранг и монеты берёт у Бакси по API."""
 
 import datetime
@@ -93,16 +94,44 @@ async def values(bot: Bot, chat: dict, user: User) -> dict:
     }
 
 
+def toggle(user_id: int, full: bool):
+    from guard.ui import btn, kb
+    return kb(btn("▴ Свернуть", f"pfc:s:{user_id}") if full else btn("▾ Подробнее", f"pfc:f:{user_id}"))
+
+
 async def send(bot: Bot, chat: dict, user: User, reply_to=None):
-    """Стикер человека (если задал в личке), следом карточка профиля."""
+    """Стикер человека (если купил), следом короткая карточка ответом на стикер."""
     from guard import nicks, texts
     thread = out.thread_of(reply_to) if reply_to else None
     sticker = await nicks.sticker_of(user.id)
     if sticker:
         try:
-            await bot.send_sticker(chat["chat_id"], sticker, reply_to_message_id=reply_to.message_id if reply_to else None)
-            reply_to = None
+            reply_to = await bot.send_sticker(chat["chat_id"], sticker, message_thread_id=thread,
+                                              reply_to_message_id=reply_to.message_id if reply_to else None)
         except Exception as exc:
             log.info("Стикер профиля %s не отправился: %s", user.id, exc)
-    return await texts.send(bot, chat, "profile", reply_to=reply_to, ttl=0, thread=thread,
-                            **await values(bot, chat, user))
+    return await texts.send(bot, chat, "profile_short", reply_to=reply_to, ttl=0, thread=thread,
+                            extra=toggle(user.id, False), **await values(bot, chat, user))
+
+
+async def switch(bot: Bot, chat: dict, message, user_id: int, full: bool) -> None:
+    """Раскрыть или свернуть карточку на месте."""
+    from aiogram.exceptions import TelegramBadRequest
+
+    from guard import texts
+    m = await perms.member(bot, chat["chat_id"], user_id)
+    if m is None:
+        return
+    key = "profile" if full else "profile_short"
+    vals = await values(bot, chat, m.user)
+    t = await texts.template(chat["chat_id"], key)
+    html = texts.fill(t.html, vals)
+    markup = texts.markup(t, vals, toggle(user_id, full))
+    try:
+        if message.caption is not None:
+            await message.edit_caption(caption=html[:texts.MAX_CAPTION], reply_markup=markup)
+        else:
+            await message.edit_text(html, reply_markup=markup, link_preview_options=out.NO_PREVIEW)
+    except TelegramBadRequest as exc:
+        if "not modified" not in str(exc):
+            raise
