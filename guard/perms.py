@@ -84,8 +84,36 @@ async def member(bot: Bot, chat_id: int, user_id: int) -> ChatMember | None:
     return m
 
 
+# админы чата одним запросом на 10 минут: раньше автоматика спрашивала Telegram про каждого пишущего раз в минуту
+ADMINS_TTL = 600
+_admins: dict[int, tuple[float, dict[int, ChatMember] | None]] = {}
+
+
+async def admins(bot: Bot, chat_id: int) -> dict[int, ChatMember] | None:
+    """{user_id: участник} для создателя и админов. None: Telegram не ответил (тогда спрашиваем по одному)."""
+    hit = _admins.get(chat_id)
+    if hit and time.monotonic() - hit[0] < ADMINS_TTL:
+        return hit[1]
+    try:
+        found = {m.user.id: m for m in await bot.get_chat_administrators(chat_id)}
+    except Exception:
+        found = None
+    _admins[chat_id] = (time.monotonic(), found)
+    return found
+
+
+async def admin_member(bot: Bot, chat_id: int, user_id: int) -> ChatMember | None:
+    """Если человек админ или создатель: его запись из списка админов. Иначе None. Без лишних запросов."""
+    found = await admins(bot, chat_id)
+    if found is None:
+        m = await member(bot, chat_id, user_id)
+        return m if is_staff_member(m) else None
+    return found.get(user_id)
+
+
 def forget(chat_id: int, user_id: int | None = None) -> None:
     """Права поменялись (пришло обновление chat_member): забываем кеш."""
+    _admins.pop(chat_id, None)
     if user_id is not None:
         _cache.pop((chat_id, user_id), None)
         return
@@ -107,7 +135,7 @@ async def is_creator(bot: Bot, chat_id: int, user_id: int) -> bool:
     """Создатель чата, владелец в боте (вместо пропавшего создателя) или владелец бота: у них все права."""
     if is_owner(user_id) or (user_id and OVERRIDES.get(chat_id) == user_id):
         return True
-    m = await member(bot, chat_id, user_id)
+    m = await admin_member(bot, chat_id, user_id)
     return m is not None and m.status == "creator"
 
 
@@ -163,11 +191,9 @@ async def can_grant(bot: Bot, chat_id: int, user_id: int, right: int) -> bool:
 
 async def is_staff(bot: Bot, chat_id: int, user_id: int) -> bool:
     """Кого не трогает автоматика: админы Telegram, все, у кого есть права в боте, владелец."""
-    if is_owner(user_id):
+    if is_owner(user_id) or await db.rights_of(chat_id, user_id):
         return True
-    if is_staff_member(await member(bot, chat_id, user_id)):
-        return True
-    return bool(await db.rights_of(chat_id, user_id))
+    return await admin_member(bot, chat_id, user_id) is not None
 
 
 def role_from_flags(f: int) -> str:

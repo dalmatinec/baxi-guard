@@ -61,6 +61,7 @@ async def copy_chat(src: int, dst: int, mask: int = ALL & ~BANS & ~BAXI) -> dict
     """Скопировать данные модератора из src в dst. Возвращает, сколько чего перенесено.
     Баны и Бакси делает обработчик (нужны запросы в Telegram и к Бакси), здесь только данные."""
     c = db.conn()
+    await db.flush_counters()   # счётчики сообщений из памяти в базу, чтобы перенеслись все
     counts: dict[str, int] = {}
     old = await db.get_chat(src)
     if old is None:
@@ -115,6 +116,7 @@ async def copy_chat(src: int, dst: int, mask: int = ALL & ~BANS & ~BAXI) -> dict
         counts["debts"] = await debts.move(src, dst)
     await db.set_chat(src, moved_to=dst)
     await c.commit()
+    db.invalidate()   # стоп-слова, сайты, роли и белый список нового чата записаны мимо кеша
     from guard.modules import triggers
     triggers.forget(dst)
     return counts

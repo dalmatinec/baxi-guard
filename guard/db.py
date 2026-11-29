@@ -1,7 +1,9 @@
 """Своя база модератора: SQLite в режиме WAL. Чаты и их настройки, предупреждения, журнал действий,
 стоп-слова, белые списки, очередь событий для Бакси."""
 
+import asyncio
 import json
+import logging
 import time
 from pathlib import Path
 
@@ -121,6 +123,7 @@ CREATE TABLE IF NOT EXISTS rights (
     ts        INTEGER NOT NULL,
     PRIMARY KEY (chat_id, user_id)
 );
+CREATE INDEX IF NOT EXISTS rights_user ON rights (user_id);   -- «мои чаты» и веб-панель
 
 -- кого видели в чате: для поиска по @username и строгости к новичкам
 CREATE TABLE IF NOT EXISTS members (
@@ -252,8 +255,78 @@ async def _migrate_before() -> None:
 async def close() -> None:
     global _db
     if _db is not None:
+        await flush_counters()
+        await _db.commit()
         await _db.close()
         _db = None
+    invalidate()
+
+
+# ---------- кеши: настройки чата, роли, стоп-слова, сайты, белый список ----------
+# Каждое сообщение в чате читало это из базы 20+ раз. Теперь из памяти; любое изменение через функции этого
+# модуля (и _exec) сбрасывает кеш, поэтому данные всегда свежие.
+_chats: dict[int, dict] = {}
+_rights: dict[int, dict[int, int]] = {}
+_words: dict[int, list[str]] = {}
+_domains: dict[int, list[str]] = {}
+_white: dict[int, set[int]] = {}
+_CACHED_TABLES = ("chats", "rights", "stopwords", "domains", "whitelist")
+
+
+def invalidate(chat_id: int | None = None) -> None:
+    """Сбросить кеши чата (или все). Зовите после прямых SQL-изменений этих таблиц мимо db."""
+    for cache in (_chats, _rights, _words, _domains, _white):
+        if chat_id is None:
+            cache.clear()
+        else:
+            cache.pop(chat_id, None)
+
+
+# ---------- счётчики сообщений по часам и дням: копим в памяти, пишем пачкой ----------
+_hours: dict[tuple[int, int, int], int] = {}
+_days: dict[tuple[int, int, int], int] = {}
+_flush_task: asyncio.Task | None = None
+_commit_task: asyncio.Task | None = None
+FLUSH_EVERY = 5      # секунд: статистика отстаёт не больше чем на столько
+COMMIT_DELAY = 0.5   # учёт сообщений коммитится пачкой, а не на каждое сообщение
+
+
+async def flush_counters() -> None:
+    if not (_hours or _days) or _db is None:
+        return
+    hours, days = list(_hours.items()), list(_days.items())
+    _hours.clear()
+    _days.clear()
+    await _db.executemany("INSERT INTO member_hours (chat_id, user_id, hour, n) VALUES (?, ?, ?, ?) "
+                          "ON CONFLICT (chat_id, user_id, hour) DO UPDATE SET n = n + excluded.n",
+                          [(*k, n) for k, n in hours])
+    await _db.executemany("INSERT INTO member_days (chat_id, user_id, day, n) VALUES (?, ?, ?, ?) "
+                          "ON CONFLICT (chat_id, user_id, day) DO UPDATE SET n = n + excluded.n",
+                          [(*k, n) for k, n in days])
+    await _db.commit()
+
+
+async def _flush_later() -> None:
+    global _flush_task
+    try:
+        await asyncio.sleep(FLUSH_EVERY)
+        await flush_counters()
+    except Exception:
+        logging.getLogger(__name__).exception("Не записал счётчики сообщений")
+    finally:
+        _flush_task = None
+
+
+async def _commit_later() -> None:
+    global _commit_task
+    try:
+        await asyncio.sleep(COMMIT_DELAY)
+        if _db is not None:
+            await _db.commit()
+    except Exception:
+        logging.getLogger(__name__).exception("Не закоммитил учёт сообщений")
+    finally:
+        _commit_task = None
 
 
 def conn() -> aiosqlite.Connection:
@@ -263,20 +336,20 @@ def conn() -> aiosqlite.Connection:
 
 
 async def _one(sql: str, args=()) -> dict | None:
-    async with conn().execute(sql, args) as cur:
-        row = await cur.fetchone()
-    return dict(row) if row else None
+    rows = await conn().execute_fetchall(sql, args)   # один заход в поток базы вместо трёх
+    return dict(rows[0]) if rows else None
 
 
 async def _all(sql: str, args=()) -> list[dict]:
-    async with conn().execute(sql, args) as cur:
-        rows = await cur.fetchall()
-    return [dict(r) for r in rows]
+    return [dict(r) for r in await conn().execute_fetchall(sql, args)]
 
 
 async def _exec(sql: str, args=()) -> int:
     cur = await conn().execute(sql, args)
     await conn().commit()
+    low = sql.lower()
+    if any(t in low for t in _CACHED_TABLES):
+        invalidate()
     return cur.rowcount if cur.rowcount is not None else 0
 
 
@@ -296,7 +369,13 @@ async def ensure_chat(chat_id: int, title: str = "", username: str = "") -> dict
 
 
 async def get_chat(chat_id: int) -> dict | None:
-    return await _one("SELECT * FROM chats WHERE chat_id = ?", (chat_id,))
+    row = _chats.get(chat_id)
+    if row is None:
+        row = await _one("SELECT * FROM chats WHERE chat_id = ?", (chat_id,))
+        if row is None:
+            return None
+        _chats[chat_id] = row
+    return dict(row)   # копия: вызывающий может её менять
 
 
 async def set_chat(chat_id: int, **fields) -> None:
@@ -306,7 +385,7 @@ async def set_chat(chat_id: int, **fields) -> None:
     if not fields:
         return
     cols = ", ".join(f"{k} = ?" for k in fields)
-    await _exec(f"UPDATE chats SET {cols} WHERE chat_id = ?", (*fields.values(), chat_id))
+    await _exec(f"UPDATE chats SET {cols} WHERE chat_id = ?", (*fields.values(), chat_id))   # сбросит кеш
 
 
 async def all_chats() -> list[dict]:
@@ -317,6 +396,7 @@ async def forget_chat(chat_id: int) -> None:
     for table in ("chats", "warns", "stopwords", "whitelist", "domains", "mods", "members", "rights"):
         await conn().execute(f"DELETE FROM {table} WHERE chat_id = ?", (chat_id,))
     await conn().commit()
+    invalidate()
 
 
 async def migrate_chat(old_id: int, new_id: int) -> None:
@@ -328,27 +408,31 @@ async def migrate_chat(old_id: int, new_id: int) -> None:
     for table in ("warns", "actions", "stopwords", "whitelist", "domains", "mods", "members", "rights"):
         await conn().execute(f"UPDATE OR IGNORE {table} SET chat_id = ? WHERE chat_id = ?", (new_id, old_id))
     await conn().commit()
+    invalidate()
 
 
 # ---------- участники ----------
 
 async def touch_member(chat_id: int, user_id: int, username: str, name: str, *, message: bool = True) -> dict:
+    """Учёт сообщения: один заход в базу (запись и сразу строка участника), коммит пачкой через полсекунды,
+    счётчики по часам и дням копятся в памяти и пишутся раз в несколько секунд."""
+    global _flush_task, _commit_task
     ts = now()
-    await conn().execute(
+    rows = await conn().execute_fetchall(
         "INSERT INTO members (chat_id, user_id, username, name, msg_count, last_seen, first_seen) "
         "VALUES (?, ?, ?, ?, ?, ?, ?) "
         "ON CONFLICT (chat_id, user_id) DO UPDATE SET username = excluded.username, name = excluded.name, "
-        "msg_count = msg_count + excluded.msg_count, last_seen = excluded.last_seen",
+        "msg_count = msg_count + excluded.msg_count, last_seen = excluded.last_seen RETURNING *",
         (chat_id, user_id, (username or "").lower(), name, 1 if message else 0, ts, ts))
     if message:
-        await conn().execute("INSERT INTO member_hours (chat_id, user_id, hour, n) VALUES (?, ?, ?, 1) "
-                             "ON CONFLICT (chat_id, user_id, hour) DO UPDATE SET n = n + 1",
-                             (chat_id, user_id, ts // 3600))
-        await conn().execute("INSERT INTO member_days (chat_id, user_id, day, n) VALUES (?, ?, ?, 1) "
-                             "ON CONFLICT (chat_id, user_id, day) DO UPDATE SET n = n + 1",
-                             (chat_id, user_id, day_of(ts)))
-    await conn().commit()
-    return await get_member(chat_id, user_id)
+        hk, dk = (chat_id, user_id, ts // 3600), (chat_id, user_id, day_of(ts))
+        _hours[hk] = _hours.get(hk, 0) + 1
+        _days[dk] = _days.get(dk, 0) + 1
+        if _flush_task is None:
+            _flush_task = asyncio.get_running_loop().create_task(_flush_later())
+    if _commit_task is None:
+        _commit_task = asyncio.get_running_loop().create_task(_commit_later())
+    return dict(rows[0]) if rows else await get_member(chat_id, user_id)
 
 
 async def member_joined(chat_id: int, user_id: int, username: str, name: str) -> None:
@@ -374,6 +458,7 @@ async def find_by_username(chat_id: int, username: str) -> dict | None:
 
 
 async def messages_24h(chat_id: int, user_id: int) -> int:
+    await flush_counters()
     row = await _one("SELECT COALESCE(SUM(n), 0) AS n FROM member_hours WHERE chat_id = ? AND user_id = ? AND hour > ?",
                      (chat_id, user_id, now() // 3600 - 24))
     return row["n"] if row else 0
@@ -388,6 +473,7 @@ def day_of(ts: int) -> int:
 async def activity(chat_id: int, period: str, limit: int = 10) -> tuple[int, int, list[dict]]:
     """Активность чата: (сообщений, сколько человек писали, топ [{user_id, name, username, n}]).
     period: hour (этот час), day (сегодня), week (7 дней с сегодня), all (всё время)."""
+    await flush_counters()
     if period == "all":
         base, args = "SELECT user_id, msg_count AS n FROM members WHERE chat_id = ? AND msg_count > 0", (chat_id,)
     elif period == "hour":
@@ -496,7 +582,10 @@ async def user_state(chat_id: int, user_id: int) -> dict:
 # ---------- стоп-слова, белые списки, модераторы ----------
 
 async def stopwords(chat_id: int) -> list[str]:
-    return [r["word"] for r in await _all("SELECT word FROM stopwords WHERE chat_id = ? ORDER BY word", (chat_id,))]
+    if chat_id not in _words:
+        _words[chat_id] = [r["word"] for r in await _all("SELECT word FROM stopwords WHERE chat_id = ? ORDER BY word",
+                                                          (chat_id,))]
+    return list(_words[chat_id])
 
 
 async def add_stopwords(chat_id: int, words: list[str]) -> int:
@@ -505,6 +594,7 @@ async def add_stopwords(chat_id: int, words: list[str]) -> int:
         cur = await conn().execute("INSERT OR IGNORE INTO stopwords (chat_id, word) VALUES (?, ?)", (chat_id, w))
         added += cur.rowcount or 0
     await conn().commit()
+    invalidate(chat_id)
     return added
 
 
@@ -524,7 +614,10 @@ async def whitelist(chat_id: int) -> list[dict]:
 
 
 async def in_whitelist(chat_id: int, user_id: int) -> bool:
-    return await _one("SELECT 1 FROM whitelist WHERE chat_id = ? AND user_id = ?", (chat_id, user_id)) is not None
+    if chat_id not in _white:
+        _white[chat_id] = {r["user_id"] for r in await _all("SELECT user_id FROM whitelist WHERE chat_id = ?",
+                                                             (chat_id,))}
+    return user_id in _white[chat_id]
 
 
 async def toggle_whitelist(chat_id: int, user_id: int, by_id: int) -> bool:
@@ -542,7 +635,10 @@ async def remove_whitelist(chat_id: int, user_id: int) -> None:
 
 
 async def domains(chat_id: int) -> list[str]:
-    return [r["domain"] for r in await _all("SELECT domain FROM domains WHERE chat_id = ? ORDER BY domain", (chat_id,))]
+    if chat_id not in _domains:
+        _domains[chat_id] = [r["domain"] for r in await _all(
+            "SELECT domain FROM domains WHERE chat_id = ? ORDER BY domain", (chat_id,))]
+    return list(_domains[chat_id])
 
 
 async def add_domains(chat_id: int, items: list[str]) -> int:
@@ -551,6 +647,7 @@ async def add_domains(chat_id: int, items: list[str]) -> int:
         cur = await conn().execute("INSERT OR IGNORE INTO domains (chat_id, domain) VALUES (?, ?)", (chat_id, d))
         added += cur.rowcount or 0
     await conn().commit()
+    invalidate(chat_id)
     return added
 
 
@@ -584,8 +681,10 @@ async def remove_mod(chat_id: int, user_id: int) -> None:
 # ---------- права в боте ----------
 
 async def rights_of(chat_id: int, user_id: int) -> int:
-    row = await _one("SELECT flags FROM rights WHERE chat_id = ? AND user_id = ?", (chat_id, user_id))
-    return row["flags"] if row else 0
+    if chat_id not in _rights:
+        _rights[chat_id] = {r["user_id"]: r["flags"] for r in await _all(
+            "SELECT user_id, flags FROM rights WHERE chat_id = ?", (chat_id,))}
+    return _rights[chat_id].get(user_id, 0)
 
 
 async def set_rights(chat_id: int, user_id: int, flags: int, by_id: int) -> None:
