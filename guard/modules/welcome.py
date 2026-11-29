@@ -106,7 +106,7 @@ async def greet(bot: Bot, chat: dict, user: User) -> None:
                 except Exception:
                     pass
         sent = await texts.send(bot, chat, "welcome", ttl=chat["welcome_ttl"] * 60, user=out.mention(user.id, name),
-                                name=out.esc(name), username=f"@{user.username}" if user.username else out.esc(name),
+                                name=out.display(user.id, name), username=f"@{user.username}" if user.username else out.esc(name),
                                 chat=out.esc(chat.get("title") or ""), count=str(count or "новый"))
         if sent:
             await db.kv_set(f"welcome_last:{chat_id}", str(sent.message_id))

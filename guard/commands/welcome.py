@@ -81,7 +81,7 @@ async def set_welcome(message: Message, chat_row: dict, allowed: bool) -> None:
 async def preview(message: Message, chat: dict) -> None:
     u = message.from_user
     await texts.send(message.bot, chat, "welcome", user=out.mention(u.id, out.full_name(u)),
-                     name=out.esc(out.full_name(u)), username=f"@{u.username}" if u.username else out.esc(u.first_name),
+                     name=out.display(u.id, out.full_name(u)), username=f"@{u.username}" if u.username else out.esc(u.first_name),
                      chat=out.esc(chat.get("title") or ""), count="47")
 
 

@@ -77,7 +77,7 @@ async def values(bot: Bot, chat: dict, user: User) -> dict:
     name = out.full_name(user)
     return {
         "mention": out.mention(user.id, name),
-        "name": out.esc(name),
+        "name": out.display(user.id, name),
         "username": f"@{out.esc(user.username)}" if user.username else "нет",
         "user_id": f"<code>{user.id}</code>",
         "status": await status(bot, chat_id, user.id),
