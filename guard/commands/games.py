@@ -30,7 +30,6 @@ FK_CHOICES = (0, 10, 20, 50)
 _CLOSE = re.compile(r"^\s*(закрыть(?: список)?|/close)(@\w+)?\s*$", re.I)
 _OPEN = re.compile(r"^\s*(открыть(?: список)?|/open)(@\w+)?\s*$", re.I)
 _END = re.compile(r"^\s*(конец игры|закончить игру|сбросить игру|/endgame)(@\w+)?\s*$", re.I)
-_WIN = re.compile(r"^\s*(победитель|/win)(@\w+)?\s*$", re.I)   # ответом: победителю монеты Бакси
 _GAME = re.compile(r"^\s*(игра|/game)(@\w+)?\s*$", re.I)
 _FK = re.compile(r"^\s*(?:/fk(?:@\w+)?(?:\s+(\d{1,5}))?|фк\s+(\d{1,5}))\s*$", re.I)   # «фк» только с числом
 _LIST = re.compile(r"^\s*(список|/list)(@\w+)?\s*$", re.I)
@@ -323,7 +322,7 @@ async def admin_command(message: Message, bot: Bot, chat_row: dict | None = None
     text = message.text or ""
     name, m = "", None
     for cmd, rx in (("close", _CLOSE), ("open", _OPEN), ("end", _END), ("top", _TOP), ("add", _ADD),
-                    ("remove", _REMOVE), ("fk", _FK), ("list", _LIST), ("win", _WIN)):
+                    ("remove", _REMOVE), ("fk", _FK), ("list", _LIST)):
         m = rx.match(text)
         if m:
             name = cmd
@@ -362,9 +361,6 @@ async def on_admin_command(message: Message, bot: Bot, cmd: str, m, chat_row: di
     game = await core.active(chat_id)
     if cmd == "top":
         await on_top(message, bot, m, game)
-        return
-    if cmd == "win":
-        await on_win(message, bot, game or await core.last(chat_id))
         return
     if not game or game["status"] == "setup":
         await say(bot, chat_id, "🎮 сейчас нет игры со списком. Запустить: /game", reply_to=message)
@@ -430,21 +426,6 @@ async def on_admin_command(message: Message, bot: Bot, cmd: str, m, chat_row: di
             core.refresh_later(bot, game["id"], gap=0)
         else:
             await say(bot, chat_id, f"номера {pos} в списке нет", reply_to=message)
-
-
-async def on_win(message: Message, bot: Bot, game: dict | None) -> None:
-    chat_id = message.chat.id
-    rt = real_reply(message)
-    if not rt or not rt.from_user or rt.from_user.is_bot:
-        await say(bot, chat_id, "ответь «победитель» (/win) на сообщение того, кто выиграл", reply_to=message)
-        return
-    if not game:
-        await say(bot, chat_id, "🎮 игры не было, победителя отмечают в игре или сразу после неё", reply_to=message)
-        return
-    u = rt.from_user
-    given = await rewards.winner(game["id"], u.id, name_of(u))
-    tail = f": +{given} монет Бакси" if given else ""
-    await say(bot, chat_id, f"🏆 {mention(u.id, name_of(u))} побеждает{tail}", reply_to=message)
 
 
 async def on_top(message: Message, bot: Bot, m, game: dict | None) -> None:

@@ -1,7 +1,7 @@
 """Перенос чата: всё, что модератор знает о чате, копируется в другой чат. Например, старый чат удалили или
 заблокировали, бота из него убрали, или просто сделали новый.
 
-Всегда переносятся настройки, стоп-слова, домены, тексты, триггеры, топы. По выбору: роли и белый список,
+Всегда переносятся настройки, стоп-слова, домены, тексты, триггеры, топы, открытые долги. По выбору: роли и белый список,
 предупреждения, бан-лист (бот банит тех же людей в новом чате), активность участников, тариф и данные Бакси.
 Журнал действий остаётся у старого чата. Старый чат помечается как перенесённый."""
 
@@ -110,6 +110,9 @@ async def copy_chat(src: int, dst: int, mask: int = ALL & ~BANS & ~BAXI) -> dict
         await db.set_chat(src, own_until=0)
         await db.kv_set(f"tariff_in:{dst}", str(db.now()))
         counts["tariff"] = 1
+    if await _table_exists("debts"):   # открытые долги всегда переезжают
+        from guard.games import debts
+        counts["debts"] = await debts.move(src, dst)
     await db.set_chat(src, moved_to=dst)
     await c.commit()
     from guard.modules import triggers
@@ -120,7 +123,7 @@ async def copy_chat(src: int, dst: int, mask: int = ALL & ~BANS & ~BAXI) -> dict
 NAMES = {"настройки": "настроек", "stopwords": "стоп-слов", "domains": "доменов", "whitelist": "в белом списке",
          "rights": "с ролями", "chat_texts": "своих текстов", "triggers": "триггеров", "game_tops": "топов",
          "warns": "предупреждений", "members": "участников с активностью", "heir": "заместитель",
-         "tariff": "тариф", "bans": "забанено в новом чате", "baxi": "Бакси"}
+         "tariff": "тариф", "debts": "открытых долгов", "bans": "забанено в новом чате", "baxi": "Бакси"}
 
 
 def summary(counts: dict[str, int]) -> str:

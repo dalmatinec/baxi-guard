@@ -2,7 +2,7 @@
 
 from aiogram import Router
 
-from guard.commands import admin, auto, common, games, guide, moderation, move, nick, settings, support, triggers, welcome
+from guard.commands import admin, auto, common, debts, games, guide, moderation, move, nick, settings, support, triggers, welcome
 
 
 def setup() -> Router:
@@ -12,6 +12,7 @@ def setup() -> Router:
     root.include_router(support.router)  # обращения и ответы разработчика: свой ввод, раньше игр и триггеров
     root.include_router(settings.group_router)  # ввод для настроек, открытых в чате: раньше игр и триггеров
     root.include_router(games.router)  # игры со списком: после автоматики, до команд
+    root.include_router(debts.router)  # 💳 долги: /dolg, /undolg, /dolgi
     root.include_router(common.router)
     root.include_router(welcome.router)  # приветствие и капча: до триггеров, чтобы слово не перехватили
     root.include_router(triggers.router)  # после команд: на команды триггеры не отвечают

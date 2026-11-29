@@ -28,6 +28,8 @@ async def main() -> None:
     await texts.init()  # свои тексты чатов: премиум-эмодзи, картинки, кнопки
     from guard.games import core as gamecore
     await gamecore.init()  # игры со списком: рулетка, топы, ФК
+    from guard.games import debts
+    await debts.init()     # 💳 долги
     from guard.modules import triggers
     await triggers.init()  # триггеры чатов
     from guard.modules import nicks

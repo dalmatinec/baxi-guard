@@ -25,7 +25,8 @@ _PUNISH = [("mute", "мут: ответом, время, причина"), ("unm
 _CLEAN = [("del", "удалить: ответом"), ("pin", "закреп: ответом"), ("unpin", "открепить")]
 _GAMES = [("game", "игра: запустить"), ("list", "список"), ("close", "закрыть: список"),
           ("open", "открыть: список"), ("fk", "фк 30: сколько сообщений"), ("random", "рандом 36"),
-          ("top", "+топ: ответом"), ("win", "победитель: ответом, монеты"), ("endgame", "конец игры")]
+          ("top", "+топ: ответом"), ("endgame", "конец игры"), ("dolg", "долг текст: ответом, победителю"),
+          ("undolg", "-долг: закрыть"), ("dolgi", "долги: список")]
 HOST = [*_GAMES, *_TAIL]
 JUNIOR = [*_PUNISH, *_CLEAN, *_TAIL]
 _TRIG = [("addt", "+тр слово: ответом, сохранить"), ("delt", "-тр слово: удалить"), ("triggers", "тр: список")]
@@ -97,8 +98,8 @@ async def refresh_chat(bot: Bot, chat_id: int) -> None:
 
 async def refresh_all_once(bot: Bot) -> None:
     """Один раз после обновления: разложить меню по всем чатам (в фоне, с паузами)."""
-    if await db.kv_get("menus_v7") == "1":
+    if await db.kv_get("menus_v8") == "1":
         return
     for chat in await db.all_chats():
         await refresh_chat(bot, chat["chat_id"])
-    await db.kv_set("menus_v7", "1")
+    await db.kv_set("menus_v8", "1")
