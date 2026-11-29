@@ -1,13 +1,13 @@
 """🆘 Связь с разработчиком. Человеку: выбрать чат и тему, написать (можно со скриншотом), получить ответ
 в личку. Разработчику: обращение с карточкой чата, ответ кнопкой или ответом на сообщение, закрыть,
-назначить владельца в боте. Плюс /setowner для владельцев бота."""
+назначить владельца в боте (кнопка в карточке обращения)."""
 
 import logging
 import time
 
 from aiogram import Bot, F, Router
 from aiogram.exceptions import TelegramBadRequest
-from aiogram.filters import Command, CommandObject, StateFilter
+from aiogram.filters import StateFilter
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, InlineKeyboardMarkup, Message
@@ -286,26 +286,3 @@ async def reply_ticket(message: Message) -> dict | bool:
 @router.message(reply_ticket)
 async def on_reply_to(message: Message, bot: Bot, ticket: dict) -> None:
     await send_reply(bot, ticket, message)
-
-
-# ---------- владельцам бота ----------
-
-@router.message(Command("setowner"), F.chat.type == "private")
-async def setowner(message: Message, command: CommandObject, bot: Bot) -> None:
-    """/setowner ID_чата ID_человека: владелец в боте вместо пропавшего создателя. 0 вместо человека: снять."""
-    if not message.from_user or not is_dev(message.from_user.id):
-        return
-    args = (command.args or "").split()
-    if len(args) != 2 or not all(a.lstrip("-").isdigit() for a in args):
-        await message.answer("Формат: <code>/setowner ID_чата ID_человека</code> (0 вместо человека: снять)")
-        return
-    chat_id, user_id = int(args[0]), int(args[1])
-    if await db.get_chat(chat_id) is None:
-        await message.answer("Такого чата бот не знает.")
-        return
-    if user_id:
-        await owners.grant(bot, chat_id, user_id, "назначил разработчик")
-        await message.answer(f"✅ <code>{user_id}</code> теперь владелец чата <code>{chat_id}</code> в боте.")
-    else:
-        await owners.set_override(chat_id, 0)
-        await message.answer("✅ Владелец в боте снят, права снова у создателя чата.")

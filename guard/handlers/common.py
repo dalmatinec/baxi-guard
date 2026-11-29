@@ -1,4 +1,4 @@
-"""/v, /chat и что делать, когда бота добавили в чат или убрали."""
+"""Профиль, стата, инфо и что делать, когда бота добавили в чат или убрали."""
 
 import logging
 import re
@@ -9,35 +9,12 @@ from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, ChatMemberUpdated, Message
 
-from guard import VERSION, access, db, out, perms
+from guard import access, db, out, perms
 from guard.handlers.util import done
 
 log = logging.getLogger(__name__)
 router = Router(name="common")
 GROUP = F.chat.type.in_({"group", "supergroup"})
-
-
-@router.message(Command("v"), F.chat.type == "private")
-async def ping_private(message: Message) -> None:
-    started = time.monotonic()
-    sent = await message.answer(out.head(f"на месте, версия {VERSION}"))
-    ms = int((time.monotonic() - started) * 1000)
-    await sent.edit_text(out.head(f"на месте, версия {VERSION}, ответ за {ms} мс"))
-
-
-@router.message(Command("v"), GROUP)
-async def ping_group(message: Message, chat_row: dict) -> None:
-    if perms.is_anon_admin(message) or not message.from_user or \
-            not await perms.has_any(message.bot, message.chat.id, message.from_user.id):
-        return
-    started = time.monotonic()
-    sent = await done(message, chat_row, f"на месте, версия {VERSION}")
-    if sent:
-        ms = int((time.monotonic() - started) * 1000)
-        try:
-            await sent.edit_text(out.head(f"на месте, версия {VERSION}, ответ за {ms} мс"))
-        except Exception:
-            pass
 
 
 def protections_line(chat: dict) -> str:
@@ -47,26 +24,6 @@ def protections_line(chat: dict) -> str:
     attack = chat["attack_until"] > db.now()
     return (f"стоп-слова {on(chat['stop_on'])}, антиспам {on(chat['spam_on'])}, служебные {on(svc)}, "
             f"режим атаки {on(attack)}")
-
-
-@router.message(Command("chat"), GROUP)
-async def chat_info(message: Message, chat_row: dict) -> None:
-    if perms.is_anon_admin(message) or not message.from_user or \
-            not await perms.has_any(message.bot, message.chat.id, message.from_user.id):
-        return
-    ok, mode = await access.status(chat_row)
-    miss = await perms.missing_rights(message.bot, message.chat.id)
-    if miss is None:
-        rights = "я не администратор, дайте права: " + ", ".join(perms.RIGHTS.values())
-    elif miss:
-        rights = "не хватает: " + ", ".join(miss)
-    else:
-        rights = "все нужные есть"
-    text = (f"ID чата: <code>{message.chat.id}</code>\n"
-            f"Режим: {out.esc(mode)}{'' if ok else ', модерация не активна'}\n"
-            f"Права бота: {rights}\n"
-            f"Защита: {protections_line(chat_row)}")
-    await done(message, chat_row, text)
 
 
 # ---------- профиль ----------
@@ -210,7 +167,7 @@ async def reset_nick(message: Message, chat_row: dict) -> None:
 
 # ---------- информация о чате ----------
 
-INFO_WORDS = re.compile(r"^\s*(инфо|информация|/info(@\w+)?)\s*$", re.I)
+INFO_WORDS = re.compile(r"^\s*(инфо|информация|/info(@\w+)?)\s*$", re.I)   # /chat сюда же (aliases.LATIN)
 _info_last: dict[int, float] = {}
 
 
@@ -226,3 +183,15 @@ async def info_cmd(message: Message, chat_row: dict) -> None:
         return
     _info_last[message.chat.id] = now
     await chatinfo.send(message.bot, chat_row, reply_to=message)
+    if staff:   # команде: если модератору чего-то не хватает, сразу видно что
+        problems = []
+        ok, mode = await access.status(chat_row)
+        if not ok:
+            problems.append(f"модерация не активна ({out.esc(mode)})")
+        miss = await perms.missing_rights(message.bot, message.chat.id)
+        if miss is None:
+            problems.append("я не администратор, дайте права: " + ", ".join(perms.RIGHTS.values()))
+        elif miss:
+            problems.append("не хватает прав: " + ", ".join(miss))
+        if problems:
+            await done(message, chat_row, "\n".join(problems))

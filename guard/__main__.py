@@ -53,6 +53,8 @@ async def main() -> None:
     flood = Flood()   # человек не может долбить команды и кнопки
     dp.message.outer_middleware(flood)
     dp.callback_query.outer_middleware(flood)
+    from guard import aliases
+    dp.message.outer_middleware(aliases.Commands())  # русские слова = команды, несколько команд по строкам
     dp.callback_query.outer_middleware(buttons.PickMiddleware())  # 🎯 выбор кнопки нажатием (владелец)
     dp.include_router(handlers.setup())
 

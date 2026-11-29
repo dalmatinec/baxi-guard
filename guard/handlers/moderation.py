@@ -3,7 +3,6 @@
 import logging
 import re
 from dataclasses import dataclass
-from datetime import datetime
 
 from aiogram import Bot, F, Router
 from aiogram.exceptions import TelegramAPIError
@@ -184,7 +183,7 @@ async def cmd_unmute(message: Message, chat_row: dict, allowed: bool) -> None:
 async def ru_command(message: Message, chat_row: dict, allowed: bool) -> None:
     """«мут 2h флуд» ответом = /mute 2h флуд. Без права в боте молча ничего не происходит."""
     word = parse.RU_COMMAND_RE.match(message.text).group(1).lower()
-    handler = {"mute": cmd_mute, "unmute": cmd_unmute, "warn": cmd_warn, "unwarn": cmd_unwarn, "warns": cmd_warns,
+    handler = {"mute": cmd_mute, "unmute": cmd_unmute, "warn": cmd_warn, "unwarn": cmd_unwarn,
                "ban": cmd_ban, "unban": cmd_unban, "kick": cmd_kick}[parse.RU_COMMANDS[word]]
     await handler(message, chat_row, allowed)
 
@@ -205,37 +204,6 @@ async def cmd_warn(message: Message, chat_row: dict, allowed: bool) -> None:
     if res.error:
         await done(message, chat_row, f"наказать на лимите не вышло: {res.error}")
     drop_command(message, chat_row)
-
-
-def _date(ts: int) -> str:
-    return datetime.fromtimestamp(ts, config.TZ).strftime("%d.%m")
-
-
-@router.message(Command("warns"))
-async def cmd_warns(message: Message, chat_row: dict, allowed: bool) -> None:
-    """Ответом: предупреждения человека (для модераторов). Без ответа: свои."""
-    if not allowed or not message.from_user:
-        return
-    is_mod = await perms.message_has(message, perms.R_WARN)
-    rt = real_reply(message)
-    if rt is not None and is_mod and rt.from_user and not rt.sender_chat:
-        user_id, name = rt.from_user.id, out.full_name(rt.from_user)
-    elif perms.is_anon_admin(message):
-        return
-    else:
-        user_id, name = message.from_user.id, out.full_name(message.from_user)
-    items = await db.active_warns(message.chat.id, user_id, chat_row["warn_ttl_days"])
-    head = f"предупреждения {out.mention(user_id, name)}: {len(items)}/{chat_row['warn_limit']}"
-    lines = []
-    ttl = chat_row["warn_ttl_days"]
-    for i, w in enumerate(items, 1):
-        line = f"{i}. {_date(w['ts'])}"
-        if w["reason"]:
-            line += f" {out.esc(w['reason'])}"
-        if ttl:
-            line += f" (сгорит {_date(w['ts'] + ttl * 86400)})"
-        lines.append(line)
-    await done(message, chat_row, head + ("\n" + "\n".join(lines) if lines else ""))
 
 
 @router.message(Command("unwarn"))

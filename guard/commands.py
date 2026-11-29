@@ -13,30 +13,41 @@ from guard import config, db, perms
 
 log = logging.getLogger(__name__)
 
-PRIVATE = [("start", "Главное меню"), ("settings", "Мои чаты и их настройки"), ("faq", "Справка и поиск"),
-           ("cancel", "Отменить ввод")]
-OWNER_DM = [("admin", "Все чаты и здоровье бота"), *PRIVATE]
-GROUP = [("profile", "Мой профиль"), ("stat", "Активность чата"), ("info", "Информация о чате"), ("faq", "Справка")]
-_TAIL = [("profile", "Профиль"), ("stat", "Активность"), ("info", "Информация о чате"), ("faq", "Справка"),
-         ("v", "Пинг")]
-_PUNISH = [("mute", "Мут: ответом, время, причина"), ("unmute", "Снять мут"), ("warn", "Предупреждение"),
-           ("unwarn", "Снять предупреждение"), ("warns", "Предупреждения человека")]
-_CLEAN = [("del", "Удалить сообщение"), ("pin", "Закрепить"), ("unpin", "Открепить")]
-_GAMES = [("game", "Запустить игру"), ("list", "Показать список игры"), ("close", "Закрыть список"),
-          ("open", "Открыть список"), ("fk", "ФК для игры: /fk 30"), ("random", "Рандом: /random 36"),
-          ("top", "Топ (ответом)"), ("endgame", "Закончить игру")]
+# описание: русское слово, потом что делает. Русские слова работают так же, как латинские команды
+PRIVATE = [("start", "меню: главное меню"), ("settings", "настройки: мои чаты"), ("faq", "помощь: справка и поиск"),
+           ("cancel", "отмена: отменить ввод")]
+OWNER_DM = [("admin", "админка: все чаты и здоровье бота"), *PRIVATE]
+GROUP = [("profile", "профиль: мой профиль"), ("stat", "стата: активность чата"), ("info", "инфо: паспорт чата"),
+         ("faq", "справка")]
+_TAIL = [("profile", "профиль"), ("stat", "стата: активность"), ("info", "инфо: паспорт чата"), ("faq", "справка")]
+_PUNISH = [("mute", "мут: ответом, время, причина"), ("unmute", "размут"), ("warn", "варн: предупреждение"),
+           ("unwarn", "снять варн")]
+_CLEAN = [("del", "удалить: ответом"), ("pin", "закреп: ответом"), ("unpin", "открепить")]
+_GAMES = [("game", "игра: запустить"), ("list", "список"), ("close", "закрыть: список"),
+          ("open", "открыть: список"), ("fk", "фк 30: сколько сообщений"), ("random", "рандом 36"),
+          ("top", "+топ: ответом"), ("win", "победитель: ответом, монеты"), ("endgame", "конец игры")]
 HOST = [*_GAMES, *_TAIL]
 JUNIOR = [*_PUNISH, *_CLEAN, *_TAIL]
-MOD = [*_PUNISH, ("ban", "Бан: ответом, время, причина"), ("unban", "Разбан"), ("kick", "Выгнать без бана"),
-       *_CLEAN, ("link", "Ссылка-приглашение"), ("attack", "Режим атаки"), *_GAMES, ("triggers", "Триггеры чата"),
-       *_TAIL]
-ADMIN = [*MOD[:-len(_TAIL)], ("role", "Роль: ответом, выбор кнопкой"), ("allow", "В белый список (ответом)"),
-         ("unallow", "Из белого списка"), ("welcome", "Приветствие: как выглядит"),
-         ("setwelcome", "Приветствие: ответом на сообщение"), ("welcomeoff", "Выключить приветствие"),
-         ("captcha", "Капча: button, math, emoji, off"), ("settings", "Настройки (в личке)"),
-         ("chat", "Чат и права бота"), *_TAIL]
+_TRIG = [("addt", "+тр слово: ответом, сохранить"), ("delt", "-тр слово: удалить"), ("triggers", "тр: список")]
+MOD = [*_PUNISH, ("ban", "бан: ответом, время, причина"), ("unban", "разбан"), ("kick", "кик: выгнать без бана"),
+       *_CLEAN, ("link", "ссылка: приглашение"), ("attack", "атака: режим атаки"), *_GAMES, *_TRIG, *_TAIL]
+ADMIN = [*MOD[:-len(_TAIL)], ("role", "роль: ответом, выбор кнопкой"), ("allow", "+доверие: в белый список"),
+         ("unallow", "-доверие: из белого списка"), ("welcome", "приветствие: как выглядит"),
+         ("setwelcome", "+приветствие: ответом на сообщение"), ("welcomeoff", "-приветствие: выключить"),
+         ("captcha", "капча: кнопка, пример, эмодзи, выкл"), ("settings", "настройки: кнопка в личку"), *_TAIL]
 OWNER = ADMIN
 BY_ROLE = {perms.HOST: HOST, perms.JUNIOR: JUNIOR, perms.MOD: MOD, perms.ADMIN: ADMIN, perms.OWNER: OWNER}
+# команды без меню, которые бот тоже понимает
+HIDDEN = {"chat", "untop", "add", "remove", "leave", "trust", "untrust", "mod", "adm", "unmod", "resetnick",
+          "help", "start"}
+
+
+def all_names() -> set[str]:
+    """Все латинские команды бота: на них триггеры не отвечают."""
+    names = set(HIDDEN)
+    for items in (OWNER_DM, GROUP, ADMIN, HOST, JUNIOR):
+        names.update(c for c, _ in items)
+    return names
 
 
 def _cmds(items: list[tuple[str, str]]) -> list[BotCommand]:
@@ -86,8 +97,8 @@ async def refresh_chat(bot: Bot, chat_id: int) -> None:
 
 async def refresh_all_once(bot: Bot) -> None:
     """Один раз после обновления: разложить меню по всем чатам (в фоне, с паузами)."""
-    if await db.kv_get("menus_v6") == "1":
+    if await db.kv_get("menus_v7") == "1":
         return
     for chat in await db.all_chats():
         await refresh_chat(bot, chat["chat_id"])
-    await db.kv_set("menus_v6", "1")
+    await db.kv_set("menus_v7", "1")

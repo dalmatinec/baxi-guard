@@ -61,7 +61,7 @@ class Args:
 
 
 # русские команды модерации и их латинские пары (длинные раньше: «снять варн» до «варн»)
-RU_COMMANDS = {"снять варн": "unwarn", "размут": "unmute", "разбан": "unban", "варны": "warns", "варн": "warn",
+RU_COMMANDS = {"снять варн": "unwarn", "размут": "unmute", "разбан": "unban", "варн": "warn",
                "мут": "mute", "бан": "ban", "кик": "kick"}
 RU_COMMAND_RE = re.compile(r"^\s*(" + "|".join(sorted(RU_COMMANDS, key=len, reverse=True)) + r")(?=\s|$)", re.I)
 
