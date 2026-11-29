@@ -298,6 +298,16 @@ body.searching .static{{display:none}}
 """
 
 
+def img_version() -> str:
+    """Короткий отпечаток всех картинок: поменяли снимок, адрес с ?v= меняется, браузер берёт новый."""
+    import hashlib
+    h = hashlib.sha256()
+    for f in sorted(IMG.glob("*")):
+        h.update(f.name.encode())
+        h.update(f.read_bytes())
+    return h.hexdigest()[:8]
+
+
 def main() -> None:
     if OUT.exists():
         shutil.rmtree(OUT)
@@ -308,6 +318,8 @@ def main() -> None:
     (OUT / "commands").mkdir()
     (OUT / "commands" / "index.html").write_text(build_commands(), encoding="utf-8")
     home = (OUT / "index.html").read_text(encoding="utf-8")
+    ver = img_version()
+    home = home.replace(".webp'", f".webp?v={ver}'").replace('.webp"', f'.webp?v={ver}"')
     (OUT / "index.html").write_text(home.replace("/*MENU_CSS*/", MENU_CSS).replace("<!--MENU-->", menu_html()),
                                     encoding="utf-8")
     (OUT / "robots.txt").write_text("User-agent: *\nAllow: /\n", encoding="utf-8")

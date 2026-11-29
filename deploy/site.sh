@@ -76,7 +76,7 @@ WWW_BLOCK=""
     redir https://$DOMAIN{uri} permanent
 }"
 cat > /etc/caddy/sites/guard.caddy <<CADDY
-# Сгенерировано /opt/baxi-guard/deploy/site.sh: сайт модератора (главная и справка /help)
+# Сгенерировано /opt/baxi-guard/deploy/site.sh: сайт модератора (главная и справка /help). guard-caddy v2
 $WWW_BLOCK
 $DOMAIN {
     encode zstd gzip
@@ -93,6 +93,12 @@ $DOMAIN {
         try_files {path} {path}.html {path}/index.html /index.html
         file_server
     }
+    # страницы браузер всегда сверяет с сервером (новая версия видна сразу, чистить кеш не нужно),
+    # картинки с ?v= в адресе: при замене адрес меняется сам
+    @img path /img/*
+    header @img Cache-Control "public, max-age=604800"
+    @pages not path /img/*
+    header @pages Cache-Control "no-cache"
     header {
         Strict-Transport-Security "max-age=31536000"
         X-Content-Type-Options nosniff
