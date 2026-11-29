@@ -66,13 +66,22 @@ td:first-child{white-space:nowrap;font-weight:600}td:last-child{color:var(--sub)
 footer{border-top:1px solid #1f2c3a;margin-top:40px;padding:24px 0 40px;color:var(--mut);font-size:14px}
 footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
 body.searching .static{display:none}
+
+.mbtn{display:none;width:44px;height:44px;border-radius:12px;border:1px solid #33465b;background:transparent;color:#eef2f6;font-size:20px;cursor:pointer}
+.mnav{display:flex;align-items:center;gap:20px;font-size:15px}.mnav a{color:#b9c6d3}.mnav a:hover{color:#fff;text-decoration:none}
+.mpanel{display:none;position:fixed;left:0;right:0;top:64px;z-index:30;background:#10161e;border-bottom:1px solid #223042;padding:8px 20px 18px;box-shadow:0 20px 40px rgba(0,0,0,.5)}
+.mpanel a{display:flex;align-items:center;min-height:50px;border-bottom:1px solid #1b2635;color:#eef2f6;font-size:17px;text-decoration:none}
+.mpanel a.cta{justify-content:center;margin-top:12px;border:0;border-radius:14px;background:#ffb547;color:#1a1205;font-weight:700}
+.mpanel.on{display:block}
+@media (max-width:900px){.mnav{display:none}.mbtn{display:inline-flex;align-items:center;justify-content:center}}
+
 @media (max-width:560px){.top .btn.ghost{display:none}.hero{padding-top:32px}td:first-child{white-space:normal}}
 </style>
 </head>
 <body>
 <div class="top"><div class="wrap">
   <a class="logo" href="/"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></i>Бакси Гард</a>
-  <div style="display:flex;gap:8px"><a class="btn ghost" href="/add">Добавить в чат</a><a class="btn" href="/bot">Открыть бота</a></div>
+  <div style="display:flex;gap:14px;align-items:center"><nav class="mnav"><a href="/#can">Что умеет</a><a href="/commands">Команды</a><a href="/help">Справка</a></nav><button class="mbtn" type="button" aria-label="Меню" aria-expanded="false" onclick="var p=document.getElementById('mpanel'),on=p.classList.toggle('on');this.setAttribute('aria-expanded',on);this.textContent=on?'✕':'☰'">☰</button><div class="mpanel" id="mpanel"><a href="/">🏠 Главная</a><a href="/#look">📸 Как выглядит</a><a href="/#can">🛡 Что умеет</a><a href="/commands">📋 Команды</a><a href="/help">📖 Справка</a><a href="/bot">🤖 Открыть бота</a><a href="/support">🆘 Написать разработчику</a><a class="cta" href="/add">➕ Добавить в группу</a></div><a class="btn ghost" href="/add">Добавить в группу</a></div>
 </div></div>
 
 <main class="wrap">

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Бакси Гард: все команды</title>
+<meta name="description" content="Все команды Бакси Гарда по разделам: по-русски, латиницей и что делает каждая.">
+<meta name="theme-color" content="#0f1720">
+<style>
+:root{--bg:#0f1720;--card:#17212b;--line:#263445;--text:#e8edf2;--mut:#93a3b5;--sub:#b7c4d1;--blue:#2f6fc0;--link:#6ab3f3;--green:#2e9b63}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+code{font:14px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.wrap{max-width:980px;margin:0 auto;padding:0 20px}
+.top{position:sticky;top:0;z-index:5;background:rgba(15,23,32,.92);backdrop-filter:blur(8px);border-bottom:1px solid #1f2c3a}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px}
+.logo{display:flex;align-items:center;gap:10px;color:var(--text);font-weight:700;font-size:18px}
+.logo i{width:34px;height:34px;border-radius:10px;background:var(--blue);display:inline-flex;align-items:center;justify-content:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;background:var(--blue);color:#fff;font-weight:600;white-space:nowrap}
+.btn.ghost{background:transparent;border:1px solid #33465b;color:var(--text)}.btn:hover{text-decoration:none;filter:brightness(1.1)}
+.hero{padding:48px 0 28px}
+.hero .kicker{color:var(--link);font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+.hero h1{margin:8px 0 12px;font-size:clamp(36px,7vw,56px);line-height:1.05;letter-spacing:-.02em}
+.hero p{margin:0 0 24px;color:var(--sub);font-size:18px;max-width:640px}
+.hero .acts{display:flex;flex-wrap:wrap;gap:10px}
+.finder{position:sticky;top:60px;z-index:4;background:var(--bg);padding:12px 0}
+.finder .box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+.finder label{position:absolute;left:-9999px}
+.finder input{width:100%;min-height:48px;border-radius:12px;border:1px solid #33465b;background:#0f1720;color:var(--text);padding:0 14px;font:16px Inter,system-ui,sans-serif}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:10px;background:#131c26;border-radius:12px;padding:4px}
+.tabs button{min-height:40px;border:0;border-radius:9px;background:transparent;color:var(--mut);font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--blue);color:#fff}
+.found{margin:8px 2px 0;font-size:13px;color:var(--mut)}
+.where{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:18px 0 8px}
+.where div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;border-top:3px solid var(--blue)}
+.where div+div{border-top-color:var(--green)}.where h3{margin:0 0 6px;font-size:18px}.where p{margin:0;color:var(--sub);font-size:15px}
+h2{font-size:26px;margin:40px 0 14px;letter-spacing:-.01em}
+.steps{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:16px}
+.steps li{display:flex;gap:14px;padding:16px 18px;border-top:1px solid #1f2c3a}.steps li:first-child{border-top:0}
+.steps .n{flex:0 0 32px;height:32px;border-radius:16px;background:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:700}
+.steps h4{margin:2px 0 2px;font-size:17px}.steps p{margin:0;color:var(--sub);font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.chips a{padding:6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--text);font-size:14px}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 18px 16px;margin:0 0 14px;scroll-margin-top:200px}
+.sec header{display:flex;gap:12px;align-items:flex-start}
+.sec .ico{flex:0 0 44px;height:44px;border-radius:12px;background:#1f3047;display:flex;align-items:center;justify-content:center;font-size:22px}
+.sec h3{margin:0;font-size:20px}.sec .lead{margin:2px 0 0;color:var(--sub);font-size:15px}
+.sec header div{flex:1;min-width:0}
+.who{flex:0 0 auto;font-size:12px;padding:3px 9px;border-radius:999px;background:#1f3047;color:#a9cdf5}
+.who-user{background:#173326;color:#8fe0b5}.who-admin{background:#3a2f12;color:#f0c86a}
+.sec ul{margin:12px 0 0;padding-left:20px;color:#d3dde6}.sec li{margin:4px 0}
+.cmds{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}
+.cmds b{font-size:13px;color:var(--mut);margin-right:4px}
+.cmd{display:inline-flex;gap:6px;align-items:center;background:#131c26;border:1px solid #2a3a4d;border-radius:8px;padding:3px 8px}
+.cmd i{font-style:normal;color:var(--mut);font-size:13px}
+.see{margin-top:12px;font-size:14px;color:var(--mut)}.see a{margin-left:8px;white-space:nowrap}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+th,td{text-align:left;padding:12px 16px;border-top:1px solid #1f2c3a;vertical-align:top}
+th{background:#131c26;color:var(--mut);font-size:13px;text-transform:uppercase;letter-spacing:.04em;border-top:0}
+td:first-child{white-space:nowrap;font-weight:600}td:last-child{color:var(--sub)}
+.tip{margin:28px 0;background:#13232f;border-left:4px solid var(--link);border-radius:12px;padding:16px 18px}
+.tip h3{margin:0 0 4px;font-size:18px}.tip p{margin:0;color:var(--sub)}
+.empty{display:none;text-align:center;color:var(--mut);padding:30px 0}
+footer{border-top:1px solid #1f2c3a;margin-top:40px;padding:24px 0 40px;color:var(--mut);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
+body.searching .static{display:none}
+
+.mbtn{display:none;width:44px;height:44px;border-radius:12px;border:1px solid #33465b;background:transparent;color:#eef2f6;font-size:20px;cursor:pointer}
+.mnav{display:flex;align-items:center;gap:20px;font-size:15px}.mnav a{color:#b9c6d3}.mnav a:hover{color:#fff;text-decoration:none}
+.mpanel{display:none;position:fixed;left:0;right:0;top:64px;z-index:30;background:#10161e;border-bottom:1px solid #223042;padding:8px 20px 18px;box-shadow:0 20px 40px rgba(0,0,0,.5)}
+.mpanel a{display:flex;align-items:center;min-height:50px;border-bottom:1px solid #1b2635;color:#eef2f6;font-size:17px;text-decoration:none}
+.mpanel a.cta{justify-content:center;margin-top:12px;border:0;border-radius:14px;background:#ffb547;color:#1a1205;font-weight:700}
+.mpanel.on{display:block}
+@media (max-width:900px){.mnav{display:none}.mbtn{display:inline-flex;align-items:center;justify-content:center}}
+
+@media (max-width:560px){.top .btn.ghost{display:none}.hero{padding-top:32px}td:first-child{white-space:normal}}
+</style>
+<style>.ct{margin-top:12px;border:0;background:transparent}.ct td{border-top:1px solid #1f2c3a;padding:10px 8px}
+.ct td:first-child{width:42%;font-weight:400}.ct i{font-style:normal;color:var(--mut);font-size:14px}
+.ct code{color:#fff}</style>
+</head><body>
+<div class="top"><div class="wrap">
+  <a class="logo" href="/"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></i>Бакси Гард</a>
+  <div style="display:flex;gap:14px;align-items:center"><nav class="mnav"><a href="/#can">Что умеет</a><a href="/commands">Команды</a><a href="/help">Справка</a></nav><button class="mbtn" type="button" aria-label="Меню" aria-expanded="false" onclick="var p=document.getElementById('mpanel'),on=p.classList.toggle('on');this.setAttribute('aria-expanded',on);this.textContent=on?'✕':'☰'">☰</button><div class="mpanel" id="mpanel"><a href="/">🏠 Главная</a><a href="/#look">📸 Как выглядит</a><a href="/#can">🛡 Что умеет</a><a href="/commands">📋 Команды</a><a href="/help">📖 Справка</a><a href="/bot">🤖 Открыть бота</a><a href="/support">🆘 Написать разработчику</a><a class="cta" href="/add">➕ Добавить в группу</a></div><a class="btn ghost" href="/add">Добавить в группу</a></div>
+</div></div>
+<main class="wrap">
+<section class="hero"><div class="kicker">Команды</div><h1>Все команды</h1>
+<p>Пишутся в чате. У каждой русской есть латинская. Кого: ответом на сообщение, @username или ID. Время: 30m, 2h, 3d, 1w.</p></section>
+<div class="finder"><div class="box"><label for="q">Найти команду</label>
+<input id="q" type="search" placeholder="мут, бан, топ, капча…" autocomplete="off"><p class="found" id="found"></p></div></div>
+<section class="sec cmdsec" id="start"><header><span class="ico">🚀</span><div><h3>Начало</h3><p class="lead">Админам · <a href="/help/#start">подробнее</a></p></div></header><table class="ct"><tr data-text="настройки /settings кнопка, которая открывает настройки этого чата в личке"><td><code>настройки</code><br><i>/settings</i></td><td>кнопка, которая открывает настройки этого чата в личке</td></tr><tr data-text="/chat /chat чат и права бота: чего не хватает"><td><code>/chat</code></td><td>чат и права бота: чего не хватает</td></tr></table></section><section class="sec cmdsec" id="setup"><header><span class="ico">⚙️</span><div><h3>Карточка чата</h3><p class="lead">Админам · <a href="/help/#setup">подробнее</a></p></div></header><table class="ct"><tr data-text="настройки /settings открыть настройки этого чата в личке"><td><code>настройки</code><br><i>/settings</i></td><td>открыть настройки этого чата в личке</td></tr></table></section><section class="sec cmdsec" id="protect"><header><span class="ico">🛡</span><div><h3>Защита</h3><p class="lead">Админам · <a href="/help/#protect">подробнее</a></p></div></header><table class="ct"><tr data-text="/attack /attack включить или выключить режим атаки вручную"><td><code>/attack</code></td><td>включить или выключить режим атаки вручную</td></tr></table></section><section class="sec cmdsec" id="newcomers"><header><span class="ico">👋</span><div><h3>Новички: капча и приветствие</h3><p class="lead">Админам · <a href="/help/#newcomers">подробнее</a></p></div></header><table class="ct"><tr data-text="+приветствие /setwelcome ответом на сообщение: сделать его приветствием"><td><code>+приветствие</code><br><i>/setwelcome</i></td><td>ответом на сообщение: сделать его приветствием</td></tr><tr data-text="приветствие /welcome показать, как выглядит приветствие"><td><code>приветствие</code><br><i>/welcome</i></td><td>показать, как выглядит приветствие</td></tr><tr data-text="-приветствие /welcomeoff выключить приветствие"><td><code>-приветствие</code><br><i>/welcomeoff</i></td><td>выключить приветствие</td></tr><tr data-text="капча кнопка /captcha button капча: кнопка, пример или эмодзи"><td><code>капча кнопка</code><br><i>/captcha button</i></td><td>капча: кнопка, пример или эмодзи</td></tr><tr data-text="капча выкл /captcha off выключить капчу"><td><code>капча выкл</code><br><i>/captcha off</i></td><td>выключить капчу</td></tr></table></section><section class="sec cmdsec" id="team"><header><span class="ico">👥</span><div><h3>Роли и команда</h3><p class="lead">Админам · <a href="/help/#team">подробнее</a></p></div></header><table class="ct"><tr data-text="роль /role ответом: выбрать роль человеку кнопкой"><td><code>роль</code><br><i>/role</i></td><td>ответом: выбрать роль человеку кнопкой</td></tr><tr data-text="/allow /allow ответом: в белый список"><td><code>/allow</code></td><td>ответом: в белый список</td></tr><tr data-text="/unallow /unallow ответом: убрать из белого списка"><td><code>/unallow</code></td><td>ответом: убрать из белого списка</td></tr></table></section><section class="sec cmdsec" id="moderation"><header><span class="ico">⚖️</span><div><h3>Модерация</h3><p class="lead">Админам · <a href="/help/#moderation">подробнее</a></p></div></header><table class="ct"><tr data-text="мут /mute запретить писать: мут 2h флуд"><td><code>мут</code><br><i>/mute</i></td><td>запретить писать: мут 2h флуд</td></tr><tr data-text="размут /unmute снять мут"><td><code>размут</code><br><i>/unmute</i></td><td>снять мут</td></tr><tr data-text="варн /warn предупреждение"><td><code>варн</code><br><i>/warn</i></td><td>предупреждение</td></tr><tr data-text="снять варн /unwarn снять последнее предупреждение"><td><code>снять варн</code><br><i>/unwarn</i></td><td>снять последнее предупреждение</td></tr><tr data-text="варны /warns предупреждения человека"><td><code>варны</code><br><i>/warns</i></td><td>предупреждения человека</td></tr><tr data-text="бан /ban заблокировать: бан 3d спам"><td><code>бан</code><br><i>/ban</i></td><td>заблокировать: бан 3d спам</td></tr><tr data-text="разбан /unban разблокировать"><td><code>разбан</code><br><i>/unban</i></td><td>разблокировать</td></tr><tr data-text="кик /kick выгнать без бана"><td><code>кик</code><br><i>/kick</i></td><td>выгнать без бана</td></tr><tr data-text="/del /del удалить сообщение"><td><code>/del</code></td><td>удалить сообщение</td></tr><tr data-text="/pin /pin закрепить"><td><code>/pin</code></td><td>закрепить</td></tr><tr data-text="/unpin /unpin открепить"><td><code>/unpin</code></td><td>открепить</td></tr><tr data-text="/link /link ссылка-приглашение"><td><code>/link</code></td><td>ссылка-приглашение</td></tr></table></section><section class="sec cmdsec" id="games"><header><span class="ico">🎮</span><div><h3>Игры</h3><p class="lead">Всем · <a href="/help/#games">подробнее</a></p></div></header><table class="ct"><tr data-text="/game /game запустить игру со списком"><td><code>/game</code></td><td>запустить игру со списком</td></tr><tr data-text="/list /list показать список игры"><td><code>/list</code></td><td>показать список игры</td></tr><tr data-text="закрыть список /close закрыть запись"><td><code>закрыть список</code><br><i>/close</i></td><td>закрыть запись</td></tr><tr data-text="открыть список /open открыть запись снова"><td><code>открыть список</code><br><i>/open</i></td><td>открыть запись снова</td></tr><tr data-text="фк 30 /fk 30 записаться можно с 30 сообщений"><td><code>фк 30</code><br><i>/fk 30</i></td><td>записаться можно с 30 сообщений</td></tr><tr data-text="рандом 36 /random 36 случайное число"><td><code>рандом 36</code><br><i>/random 36</i></td><td>случайное число</td></tr><tr data-text="+топ /top ответом: в топ"><td><code>+топ</code><br><i>/top</i></td><td>ответом: в топ</td></tr><tr data-text="-топ /untop ответом: убрать из топа"><td><code>-топ</code><br><i>/untop</i></td><td>ответом: убрать из топа</td></tr><tr data-text="+в список /add ответом: добавить в список"><td><code>+в список</code><br><i>/add</i></td><td>ответом: добавить в список</td></tr><tr data-text="убрать 3 /remove 3 убрать третьего"><td><code>убрать 3</code><br><i>/remove 3</i></td><td>убрать третьего</td></tr><tr data-text="закончить игру /endgame закончить игру"><td><code>закончить игру</code><br><i>/endgame</i></td><td>закончить игру</td></tr></table></section><section class="sec cmdsec" id="triggers"><header><span class="ico">🧩</span><div><h3>Триггеры</h3><p class="lead">Админам · <a href="/help/#triggers">подробнее</a></p></div></header><table class="ct"><tr data-text="+триггер слово +trigger ответом: бот будет отвечать этим на слово"><td><code>+триггер слово</code><br><i>+trigger</i></td><td>ответом: бот будет отвечать этим на слово</td></tr><tr data-text="-триггер слово -trigger удалить триггер"><td><code>-триггер слово</code><br><i>-trigger</i></td><td>удалить триггер</td></tr><tr data-text="триггеры /triggers список триггеров"><td><code>триггеры</code><br><i>/triggers</i></td><td>список триггеров</td></tr></table></section><section class="sec cmdsec" id="profile"><header><span class="ico">👤</span><div><h3>Профиль и ник</h3><p class="lead">Участникам · <a href="/help/#profile">подробнее</a></p></div></header><table class="ct"><tr data-text="профиль /profile свой профиль, ответом: чужой"><td><code>профиль</code><br><i>/profile</i></td><td>свой профиль, ответом: чужой</td></tr><tr data-text="стата /stat активность чата"><td><code>стата</code><br><i>/stat</i></td><td>активность чата</td></tr><tr data-text="инфо /info паспорт чата"><td><code>инфо</code><br><i>/info</i></td><td>паспорт чата</td></tr></table></section>
+<p class="empty" id="empty">Такой команды нет. Попробуйте: мут, бан, роль, топ.</p>
+</main>
+<footer><div class="wrap"><span>Бакси Гард</span><span><a href="/help">Справка</a> · <a href="/support">Написать разработчику</a></span></div></footer>
+<script>
+(function () {
+  var q = document.getElementById('q'), rows = [].slice.call(document.querySelectorAll('.ct tr')),
+      secs = [].slice.call(document.querySelectorAll('.cmdsec')), found = document.getElementById('found'),
+      empty = document.getElementById('empty');
+  function apply() {
+    var t = q.value.trim().toLowerCase().replace(/ё/g, 'е').replace(/^[+/-]/, ''), n = 0;
+    rows.forEach(function (r) { var ok = !t || r.getAttribute('data-text').replace(/ё/g, 'е').indexOf(t) !== -1; r.style.display = ok ? '' : 'none'; if (ok) n++; });
+    secs.forEach(function (s) { s.style.display = s.querySelector('tr:not([style*="none"])') ? '' : 'none'; });
+    found.textContent = t ? 'Найдено: ' + n : 'Всего команд: ' + n;
+    empty.style.display = n ? 'none' : 'block';
+  }
+  q.addEventListener('input', apply); apply();
+})();
+</script>
+</body></html>

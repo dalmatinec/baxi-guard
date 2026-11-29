@@ -20,6 +20,30 @@ OUT = ROOT / "site"
 SRC = ROOT / "site_src"
 
 
+# меню на всех страницах: на компьютере ссылки в шапке, на телефоне кнопка ☰
+LINKS = [("/", "🏠 Главная"), ("/#look", "📸 Как выглядит"), ("/#can", "🛡 Что умеет"), ("/commands", "📋 Команды"),
+         ("/help", "📖 Справка"), ("/bot", "🤖 Открыть бота"), ("/support", "🆘 Написать разработчику")]
+MENU_CSS = """
+.mbtn{display:none;width:44px;height:44px;border-radius:12px;border:1px solid #33465b;background:transparent;color:#eef2f6;font-size:20px;cursor:pointer}
+.mnav{display:flex;align-items:center;gap:20px;font-size:15px}.mnav a{color:#b9c6d3}.mnav a:hover{color:#fff;text-decoration:none}
+.mpanel{display:none;position:fixed;left:0;right:0;top:64px;z-index:30;background:#10161e;border-bottom:1px solid #223042;padding:8px 20px 18px;box-shadow:0 20px 40px rgba(0,0,0,.5)}
+.mpanel a{display:flex;align-items:center;min-height:50px;border-bottom:1px solid #1b2635;color:#eef2f6;font-size:17px;text-decoration:none}
+.mpanel a.cta{justify-content:center;margin-top:12px;border:0;border-radius:14px;background:#ffb547;color:#1a1205;font-weight:700}
+.mpanel.on{display:block}
+@media (max-width:900px){.mnav{display:none}.mbtn{display:inline-flex;align-items:center;justify-content:center}}
+"""
+
+
+def menu_html() -> str:
+    nav = "".join(f'<a href="{h}">{esc(t.split(" ", 1)[1])}</a>' for h, t in LINKS[2:5])
+    panel = "".join(f'<a href="{h}">{esc(t)}</a>' for h, t in LINKS) + '<a class="cta" href="/add">➕ Добавить в группу</a>'
+    return (f'<nav class="mnav">{nav}</nav>'
+            '<button class="mbtn" type="button" aria-label="Меню" aria-expanded="false" onclick="'
+            "var p=document.getElementById('mpanel'),on=p.classList.toggle('on');this.setAttribute('aria-expanded',on);"
+            "this.textContent=on?'✕':'☰'"
+            f'">☰</button><div class="mpanel" id="mpanel">{panel}</div>')
+
+
 def esc(text: str) -> str:
     return html.escape(text, quote=True)
 
@@ -52,7 +76,61 @@ def build() -> str:
                     for i, (t, d) in enumerate(guide.QUICK_START, 1))
     roles = "".join(f"<tr><td>{icon} {esc(name)}</td><td>{esc(what)}</td></tr>" for icon, name, what in guide.ROLES)
     nav = "".join(f'<a href="#{s.key}">{s.icon} {esc(s.title.split(":")[0])}</a>' for s in guide.SECTIONS)
-    return PAGE.format(sections=sections, steps=steps, roles=roles, nav=nav, count=len(guide.SECTIONS))
+    page = PAGE.format(sections=sections, steps=steps, roles=roles, nav=nav, count=len(guide.SECTIONS))
+    return page.replace("@@MENU_CSS@@", MENU_CSS).replace("@@MENU@@", menu_html())
+
+
+def build_commands() -> str:
+    """Страница /commands: все команды по разделам, поиск по странице."""
+    style = PAGE[PAGE.index("<style>"):PAGE.index("</style>") + 8].replace("{{", "{").replace("}}", "}")
+    head = PAGE[PAGE.index('<div class="top">'):PAGE.index("</div></div>") + 12].replace("{{", "{").replace("}}", "}")
+    cards = []
+    for s in guide.SECTIONS:
+        if not s.commands:
+            continue
+        rows = "".join(
+            f'<tr data-text="{esc((ru + " " + lat + " " + what).lower())}"><td><code>{esc(ru)}</code>'
+            + (f'<br><i>{esc(lat)}</i>' if lat != ru else "") + f"</td><td>{esc(what)}</td></tr>"
+            for ru, lat, what in s.commands)
+        cards.append(f'<section class="sec cmdsec" id="{s.key}"><header><span class="ico">{s.icon}</span><div>'
+                     f'<h3>{esc(s.title)}</h3><p class="lead">{guide.WHO[s.who]} · <a href="/help/#{s.key}">'
+                     f'подробнее</a></p></div></header><table class="ct">{rows}</table></section>')
+    return f"""<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Бакси Гард: все команды</title>
+<meta name="description" content="Все команды Бакси Гарда по разделам: по-русски, латиницей и что делает каждая.">
+<meta name="theme-color" content="#0f1720">
+{style.replace("@@MENU_CSS@@", MENU_CSS)}
+<style>.ct{{margin-top:12px;border:0;background:transparent}}.ct td{{border-top:1px solid #1f2c3a;padding:10px 8px}}
+.ct td:first-child{{width:42%;font-weight:400}}.ct i{{font-style:normal;color:var(--mut);font-size:14px}}
+.ct code{{color:#fff}}</style>
+</head><body>
+{head.replace("@@MENU@@", menu_html())}
+<main class="wrap">
+<section class="hero"><div class="kicker">Команды</div><h1>Все команды</h1>
+<p>Пишутся в чате. У каждой русской есть латинская. Кого: ответом на сообщение, @username или ID. Время: 30m, 2h, 3d, 1w.</p></section>
+<div class="finder"><div class="box"><label for="q">Найти команду</label>
+<input id="q" type="search" placeholder="мут, бан, топ, капча…" autocomplete="off"><p class="found" id="found"></p></div></div>
+{"".join(cards)}
+<p class="empty" id="empty">Такой команды нет. Попробуйте: мут, бан, роль, топ.</p>
+</main>
+<footer><div class="wrap"><span>Бакси Гард</span><span><a href="/help">Справка</a> · <a href="/support">Написать разработчику</a></span></div></footer>
+<script>
+(function () {{
+  var q = document.getElementById('q'), rows = [].slice.call(document.querySelectorAll('.ct tr')),
+      secs = [].slice.call(document.querySelectorAll('.cmdsec')), found = document.getElementById('found'),
+      empty = document.getElementById('empty');
+  function apply() {{
+    var t = q.value.trim().toLowerCase().replace(/ё/g, 'е').replace(/^[+/-]/, ''), n = 0;
+    rows.forEach(function (r) {{ var ok = !t || r.getAttribute('data-text').replace(/ё/g, 'е').indexOf(t) !== -1; r.style.display = ok ? '' : 'none'; if (ok) n++; }});
+    secs.forEach(function (s) {{ s.style.display = s.querySelector('tr:not([style*="none"])') ? '' : 'none'; }});
+    found.textContent = t ? 'Найдено: ' + n : 'Всего команд: ' + n;
+    empty.style.display = n ? 'none' : 'block';
+  }}
+  q.addEventListener('input', apply); apply();
+}})();
+</script>
+</body></html>"""
 
 
 PAGE = """<!doctype html>
@@ -123,13 +201,14 @@ td:first-child{{white-space:nowrap;font-weight:600}}td:last-child{{color:var(--s
 footer{{border-top:1px solid #1f2c3a;margin-top:40px;padding:24px 0 40px;color:var(--mut);font-size:14px}}
 footer .wrap{{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}}
 body.searching .static{{display:none}}
+@@MENU_CSS@@
 @media (max-width:560px){{.top .btn.ghost{{display:none}}.hero{{padding-top:32px}}td:first-child{{white-space:normal}}}}
 </style>
 </head>
 <body>
 <div class="top"><div class="wrap">
   <a class="logo" href="/"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></i>Бакси Гард</a>
-  <div style="display:flex;gap:8px"><a class="btn ghost" href="/add">Добавить в чат</a><a class="btn" href="/bot">Открыть бота</a></div>
+  <div style="display:flex;gap:14px;align-items:center">@@MENU@@<a class="btn ghost" href="/add">Добавить в группу</a></div>
 </div></div>
 
 <main class="wrap">
@@ -223,6 +302,11 @@ def main() -> None:
     (OUT / "help").mkdir(parents=True)
     shutil.copytree(SRC, OUT, dirs_exist_ok=True)          # главная и картинки
     (OUT / "help" / "index.html").write_text(build(), encoding="utf-8")
+    (OUT / "commands").mkdir()
+    (OUT / "commands" / "index.html").write_text(build_commands(), encoding="utf-8")
+    home = (OUT / "index.html").read_text(encoding="utf-8")
+    (OUT / "index.html").write_text(home.replace("/*MENU_CSS*/", MENU_CSS).replace("<!--MENU-->", menu_html()),
+                                    encoding="utf-8")
     (OUT / "robots.txt").write_text("User-agent: *\nAllow: /\n", encoding="utf-8")
     print(f"site/: главная и справка ({len(guide.SECTIONS)} разделов)")
 
