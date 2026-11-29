@@ -3,7 +3,8 @@
 import asyncio
 from types import SimpleNamespace
 
-from guard import baxi, db, rewards
+from guard import db
+from guard.modules import baxi, rewards
 
 
 def run(tmp_path, fn):

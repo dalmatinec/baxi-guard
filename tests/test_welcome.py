@@ -1,7 +1,7 @@
 """Приветствие: кнопки из строк в конце сообщения; капча: задания и ответы."""
 
-from guard import welcome
-from guard.handlers.welcome import split_buttons
+from guard.modules import welcome
+from guard.commands.welcome import split_buttons
 
 
 def test_split_buttons():

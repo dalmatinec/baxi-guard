@@ -61,7 +61,7 @@ fi
 # страница из guard/guide.py
 "$DIR/.venv/bin/python" "$DIR/tools/build_site.py"
 mkdir -p "$WEB"
-cp -r "$DIR/site/." "$WEB/"
+cp -r "$DIR/site/public/." "$WEB/"
 
 TOKEN=$(grep -E '^BOT_TOKEN=' "$DIR/.env" | head -1 | cut -d= -f2- | tr -d ' "'"'"'')
 BOT=$(curl -fsS "https://api.telegram.org/bot${TOKEN}/getMe" \

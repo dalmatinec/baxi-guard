@@ -37,7 +37,7 @@ class ChatTracker(BaseMiddleware):
                 data["member_row"] = await db.touch_member(
                     event.chat.id, user.id, user.username or "", full_name(user), message=counted)
                 if counted:   # ФК активной игры со списком
-                    from guard.gamecore import core as gamecore
+                    from guard.games import core as gamecore
                     text = event.text or event.caption
                     await gamecore.on_message(event.chat.id, user.id, text, bool(text and text.startswith("/")))
         except Exception:

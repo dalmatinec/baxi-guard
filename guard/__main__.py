@@ -7,8 +7,9 @@ from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.fsm.storage.memory import MemoryStorage
 
-from guard import VERSION, api, baxi, config, db, handlers, scheduler
-from guard.commands import set_commands
+from guard import VERSION, api, config, db, commands, scheduler
+from guard.modules import baxi
+from guard.menus import set_commands
 from guard.middlewares import ChatTracker
 from guard.out import sanitize_requests
 
@@ -25,21 +26,21 @@ async def main() -> None:
     await db.connect()
     from guard import texts
     await texts.init()  # свои тексты чатов: премиум-эмодзи, картинки, кнопки
-    from guard.gamecore import core as gamecore
+    from guard.games import core as gamecore
     await gamecore.init()  # игры со списком: рулетка, топы, ФК
-    from guard import triggers
+    from guard.modules import triggers
     await triggers.init()  # триггеры чатов
-    from guard import nicks
+    from guard.modules import nicks
     await nicks.init()  # купленные ники
-    from guard import welcome
+    from guard.modules import welcome
     await welcome.init()  # капчи новичков
-    from guard import owners, rewards, support
+    from guard.modules import owners, rewards, support
     await rewards.init()  # очередь монет Бакси за игры
     await owners.init()   # владельцы в боте вместо пропавших создателей, запросы заместителей
     await support.init()  # обращения к разработчику
-    from guard.handlers.admin import load_pack
+    from guard.commands.admin import load_pack
     await load_pack()  # премиум-эмодзи владельца
-    from guard import buttons
+    from guard.modules import buttons
     await buttons.init()  # цвет и значки кнопок от владельца
     from guard import perms
     await db.migrate_mods_to_rights(perms.OLD_MODS_FLAGS)  # старые модераторы бота получают права
@@ -56,7 +57,7 @@ async def main() -> None:
     from guard import aliases
     dp.message.outer_middleware(aliases.Commands())  # русские слова = команды, несколько команд по строкам
     dp.callback_query.outer_middleware(buttons.PickMiddleware())  # 🎯 выбор кнопки нажатием (владелец)
-    dp.include_router(handlers.setup())
+    dp.include_router(commands.setup())
 
     me = await bot.me()
     log.info("Модератор @%s запущен, версия %s", me.username, VERSION)
@@ -64,7 +65,7 @@ async def main() -> None:
     await set_commands(bot)
 
     runner = await api.start()  # внутренний API для Бакси, только 127.0.0.1
-    from guard.commands import refresh_all_once
+    from guard.menus import refresh_all_once
     tasks = [asyncio.create_task(scheduler.run(bot)), asyncio.create_task(refresh_all_once(bot)),
              asyncio.create_task(welcome.sync_all())]   # Бакси знает, где новичков встречаем мы
     try:
@@ -75,7 +76,7 @@ async def main() -> None:
         for t in tasks:
             t.cancel()
         from guard import out as _out
-        from guard.gamecore import core as _core
+        from guard.games import core as _core
         for t in list(_out._tasks) + list(_core._tasks):   # отложенные удаления и правки списков
             t.cancel()
         welcome.cancel_all()   # таймеры капч (просроченные досмотрит планировщик после запуска)

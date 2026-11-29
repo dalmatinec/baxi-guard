@@ -6,7 +6,8 @@ import asyncio
 from aiogram.types import InlineKeyboardButton
 from aiohttp.test_utils import TestClient, TestServer
 
-from guard import activity, api, buttons, config, db, out, richtext, texts
+from guard import api, config, db, out, richtext, texts
+from guard.modules import activity, buttons
 
 CHAT = -1001234567890
 KEY = "web-key"

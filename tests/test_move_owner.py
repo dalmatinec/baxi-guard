@@ -3,7 +3,8 @@
 import asyncio
 from types import SimpleNamespace
 
-from guard import config, db, limits, owners, perms, support, transfer
+from guard import config, db, limits, perms
+from guard.modules import owners, support, transfer
 
 OLD, NEW = -1001, -1002
 OWNER, HEIR, MOD = 10, 20, 30
@@ -14,8 +15,9 @@ def run(tmp_path, coro_fn):
         await db.connect(tmp_path / "t.db")
         await owners.init()
         await support.init()
-        from guard import texts, triggers
-        from guard.gamecore import tops
+        from guard import texts
+        from guard.modules import triggers
+        from guard.games import tops
         await texts.init()
         await triggers.init()
         await db.conn().executescript(tops.SCHEMA)
@@ -136,7 +138,7 @@ def test_heir_claim_flow(tmp_path, monkeypatch):
         c = await owners.get_claim(OLD)
         assert c["deadline"] - c["created"] == owners.WAIT_LOST                  # сутки
         await db._exec("UPDATE owner_claims SET deadline = 0")
-        import guard.commands as commands
+        import guard.menus as commands
 
         async def nothing(*a, **k):
             return None

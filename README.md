@@ -298,24 +298,19 @@ bash /opt/baxi-guard/deploy/install.sh     # спросит токен и тво
 ## Для разработчика
 
 ```
-guard/
-  __main__.py      запуск: python -m guard
-  config.py        настройки из .env
-  db.py            база SQLite (WAL): chats, warns, actions, stopwords, whitelist, domains, mods, members, outbox, kv
-  perms.py         роли и права бота, кеш get_chat_member на минуту
-  parse.py         разбор времени, цели и причины
-  normalize.py     нормализация для стоп-слов
-  links.py         ссылки, домены, скам-признаки
-  actions.py       мут, бан, кик, предупреждения + запись в журнал и событие Бакси
-  protect.py       стоп-слова, антиспам, режим атаки
-  journal.py       строка в чат журнала
-  access.py        работать ли в чате (оплата Бакси, своя подписка)
-  baxi.py          клиент API Бакси и outbox
-  api.py           свой API для Бакси (aiohttp, 127.0.0.1)
-  ai.py            нейросеть для спорных случаев
-  handlers/        auto (первым), common (профиль, стата, инфо), moderation, admin, settings
-deploy/            install.sh, update.sh, baxi-guard.service
+guard/             код бота, запуск: python -m guard (подробно: guard/README.md)
+  commands/        обработчики: команды в чате, экраны в личке
+  modules/         логика: защита, триггеры, ники, профиль, перенос, Бакси, монеты
+  games/           игры со списком, одна игра = одна папка, заготовка _template
+  texts/           тексты бота и справка (из неё же сайт)
+  config.py, db.py, out.py, perms.py, ui.py, parse.py, aliases.py, menus.py ...  основа
+site/              сайт: pages (страницы), img (картинки), public (сборка, не в git)
+deploy/            установка, обновление, сайт, защита сервера
+tests/             проверки без Telegram
+tools/             build_site.py: сборка сайта
 ```
+
+В каждой папке свой README: что где лежит и как добавить новое (команду, игру, текст, страницу).
 
 Docker (по желанию): `docker compose up -d --build`, лимиты в `docker-compose.yml`: 150 МБ памяти,
 полъядра, 64 процесса, логи 3 по 10 МБ, файловая система только для чтения, кроме ./data.

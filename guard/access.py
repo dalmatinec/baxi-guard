@@ -7,7 +7,8 @@ GUARD_NEEDS_BAXI_PAID=1: только если есть своя подписк�
 
 from datetime import datetime
 
-from guard import baxi, config, db
+from guard import config, db
+from guard.modules import baxi
 
 
 def own_active(chat: dict) -> bool:

@@ -6,7 +6,7 @@ import random
 import pytest
 
 from guard import db, texts
-from guard.gamecore import core, tops
+from guard.games import core, tops
 
 CHAT = -1001234567890
 

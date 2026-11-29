@@ -5,7 +5,8 @@ import asyncio
 from aiohttp import web
 from aiohttp.test_utils import TestClient, TestServer
 
-from guard import api, baxi, config, db
+from guard import api, config, db
+from guard.modules import baxi
 
 KEY = "test-key"
 CHAT = -1001234567890

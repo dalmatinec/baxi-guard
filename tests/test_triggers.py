@@ -6,8 +6,9 @@ from types import SimpleNamespace
 
 from aiogram.types import Chat, Message, MessageEntity, PhotoSize, User
 
-from guard import config, db, perms, texts, transfer, triggers
-from guard.gamecore import core, tops
+from guard import config, db, perms, texts
+from guard.modules import transfer, triggers
+from guard.games import core, tops
 
 CHAT, NEW = -1001, -1002
 NOW = datetime.datetime(2026, 11, 23, tzinfo=datetime.timezone.utc)

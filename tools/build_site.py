@@ -1,4 +1,5 @@
-"""Сайт: главная (site_src/index.html, витрина с живым чатом и снимками) и справка site/help/ из guard/guide.py.
+"""Сайт: главная (site/pages/index.html, витрина с живым чатом и снимками), картинки site/img,
+справка /help и /commands из guard/texts/guide.py. Сборка в site/public (её копирует веб-сервер, в git не лежит).
 
     python tools/build_site.py
 
@@ -12,12 +13,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from guard import guide  # noqa: E402
+from guard.texts import guide  # noqa: E402
 
 import shutil  # noqa: E402
 
-OUT = ROOT / "site"
-SRC = ROOT / "site_src"
+OUT = ROOT / "site" / "public"
+PAGES = ROOT / "site" / "pages"
+IMG = ROOT / "site" / "img"
 
 
 # меню на всех страницах: на компьютере ссылки в шапке, на телефоне кнопка ☰
@@ -300,7 +302,8 @@ def main() -> None:
     if OUT.exists():
         shutil.rmtree(OUT)
     (OUT / "help").mkdir(parents=True)
-    shutil.copytree(SRC, OUT, dirs_exist_ok=True)          # главная и картинки
+    shutil.copytree(PAGES, OUT, dirs_exist_ok=True)        # главная (и другие страницы)
+    shutil.copytree(IMG, OUT / "img", dirs_exist_ok=True)  # картинки
     (OUT / "help" / "index.html").write_text(build(), encoding="utf-8")
     (OUT / "commands").mkdir()
     (OUT / "commands" / "index.html").write_text(build_commands(), encoding="utf-8")
@@ -308,7 +311,7 @@ def main() -> None:
     (OUT / "index.html").write_text(home.replace("/*MENU_CSS*/", MENU_CSS).replace("<!--MENU-->", menu_html()),
                                     encoding="utf-8")
     (OUT / "robots.txt").write_text("User-agent: *\nAllow: /\n", encoding="utf-8")
-    print(f"site/: главная и справка ({len(guide.SECTIONS)} разделов)")
+    print(f"site/public: главная и справка ({len(guide.SECTIONS)} разделов)")
 
 
 if __name__ == "__main__":

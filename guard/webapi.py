@@ -19,7 +19,8 @@ GET    /v1/admin/emoji                     набор премиум-эмодз�
 
 from aiohttp import web
 
-from guard import access, buttons, db, out, richtext, texts
+from guard import access, db, out, richtext, texts
+from guard.modules import buttons
 
 PREFIX = "/v1/admin/"
 

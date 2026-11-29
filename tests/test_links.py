@@ -1,6 +1,6 @@
 """Поиск ссылок и скам-признаков."""
 
-from guard.links import (classify, domain_allowed, extract_links, has_card, has_wallet, link_violation,
+from guard.modules.links import (classify, domain_allowed, extract_links, has_card, has_wallet, link_violation,
                          looks_suspicious, normalize_domain, scam_reason)
 
 

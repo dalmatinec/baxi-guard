@@ -6,7 +6,8 @@ from datetime import datetime
 import pytest
 from aiogram.types import Chat, Message, MessageEntity
 
-from guard import db, nicks, out
+from guard import db, out
+from guard.modules import nicks
 
 
 def msg(text: str, *ents: tuple) -> Message:

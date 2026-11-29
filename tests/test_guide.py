@@ -1,6 +1,6 @@
 """Справка: поиск находит нужный раздел, у всех разделов есть всё нужное, русские команды модерации."""
 
-from guard import guide
+from guard.texts import guide
 from guard.parse import RU_COMMAND_RE, strip_command
 
 

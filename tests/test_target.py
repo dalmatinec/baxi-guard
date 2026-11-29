@@ -6,7 +6,7 @@ import datetime
 from aiogram.types import Chat, Message, MessageEntity, User
 
 from guard import db
-from guard.handlers.moderation import resolve
+from guard.commands.moderation import resolve
 
 CHAT = Chat(id=-1001234567890, type="supergroup", title="Тест")
 ADMIN = User(id=111111, is_bot=False, first_name="Админ")
