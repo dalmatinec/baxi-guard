@@ -150,6 +150,27 @@ async def spend(user_id: int, amount: int, ref: str, reason: str) -> dict | None
         return None
 
 
+async def award(user_id: int, amount: int, ref: str, reason: str, name: str = "") -> dict | None:
+    """Начислить монеты у Бакси (за игры). {"ok", "given", "capped", "coins"} или None: Бакси не ответил.
+    Тот же ref Бакси второй раз не начислит, поэтому повтор безопасен."""
+    if not configured():
+        return None
+    try:
+        resp = await client().post("/v1/coins/award", json={"user_id": user_id, "amount": amount, "ref": ref,
+                                                            "reason": reason, "name": name})
+    except httpx.HTTPError as exc:
+        _fail(exc)
+        return None
+    if resp.status_code != 200:
+        _fail(f"HTTP {resp.status_code}")
+        return None
+    _ok()
+    try:
+        return resp.json()
+    except ValueError:
+        return None
+
+
 async def move_chat(src: int, dst: int, by_id: int) -> dict:
     """Попросить Бакси перенести своё (аренду, репутацию, память о людях) из src в dst.
     {"ok": True, "counts"} / {"ok": False, "error": "no_dst" | "no_src" | "down" | ...}."""

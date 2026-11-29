@@ -33,6 +33,8 @@ async def tick(bot: Bot) -> None:
     from guard import owners, welcome
     await welcome.sweep(bot)  # капчи, которые просрочились, пока бот был выключен
     await owners.sweep(bot)   # запросы заместителей, срок которых вышел
+    from guard import rewards
+    await rewards.flush()     # монеты за игры, которые не ушли, пока Бакси не отвечал
     await owners.maybe_refresh_all(bot)  # раз в 6 часов: на месте ли создатели, есть ли бот в чатах
     if time.monotonic() - _last_flush >= 60:  # outbox для Бакси раз в минуту
         _last_flush = time.monotonic()

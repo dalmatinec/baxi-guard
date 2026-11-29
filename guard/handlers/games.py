@@ -12,12 +12,11 @@ import logging
 import re
 
 from aiogram import Bot, F, Router
-from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 
-from guard import db, perms, texts
+from guard import db, perms, rewards, texts
 from guard.gamecore import GAMES, core, tops
 from guard.handlers.moderation import real_reply
 from guard.out import esc, full_name, mention, say, thread_of
@@ -27,11 +26,13 @@ router = Router(name="listgames")
 router.message.filter(F.chat.type.in_({"group", "supergroup"}))
 
 FK_CHOICES = (0, 10, 20, 50)
-_CLOSE = re.compile(r"^\s*(закрыть список|/close)(@\w+)?\s*$", re.I)
-_OPEN = re.compile(r"^\s*(открыть список|/open)(@\w+)?\s*$", re.I)
-_END = re.compile(r"^\s*(закончить игру|сбросить игру|/endgame)(@\w+)?\s*$", re.I)
+_CLOSE = re.compile(r"^\s*(закрыть(?: список)?|/close)(@\w+)?\s*$", re.I)
+_OPEN = re.compile(r"^\s*(открыть(?: список)?|/open)(@\w+)?\s*$", re.I)
+_END = re.compile(r"^\s*(конец игры|закончить игру|сбросить игру|/endgame)(@\w+)?\s*$", re.I)
+_WIN = re.compile(r"^\s*(победитель|/win)(@\w+)?\s*$", re.I)   # ответом: победителю монеты Бакси
+_GAME = re.compile(r"^\s*(игра|/game)(@\w+)?\s*$", re.I)
 _FK = re.compile(r"^\s*(?:/fk(?:@\w+)?(?:\s+(\d{1,5}))?|фк\s+(\d{1,5}))\s*$", re.I)   # «фк» только с числом
-_LIST = re.compile(r"^\s*/list(@\w+)?\s*$", re.I)
+_LIST = re.compile(r"^\s*(список|/list)(@\w+)?\s*$", re.I)
 _LEAVE = re.compile(r"^\s*(/leave(@\w+)?|выписаться)\s*$", re.I)
 # у каждой русской команды есть латинская пара: +топ / +top (или /top, /untop), +в список / /add, убрать 3 / /remove 3
 _TOP = re.compile(r"^\s*(?:([+-])\s*(?:топ|top)|/(un)?top(?:@\w+)?)(?:\s+(игра|game|навсегда|forever|\d{1,3}\s*[мчдmhd]))?\s*$",
@@ -75,7 +76,7 @@ def games_menu() -> tuple[str, InlineKeyboardMarkup]:
     return "🎮 <b>Игры</b>\n➖➖➖➖➖\nВ какую играем?", kb(rows + [[("✖️ Отмена", "lg:cancel")]])
 
 
-@router.message(Command("game"))
+@router.message(F.text.regexp(_GAME))
 async def cmd_game(message: Message, bot: Bot, state: FSMContext, allowed: bool = True) -> None:
     if not await admin_ok(bot, message):
         return
@@ -321,7 +322,7 @@ async def admin_command(message: Message, bot: Bot, chat_row: dict | None = None
     text = message.text or ""
     name, m = "", None
     for cmd, rx in (("close", _CLOSE), ("open", _OPEN), ("end", _END), ("top", _TOP), ("add", _ADD),
-                    ("remove", _REMOVE), ("fk", _FK), ("list", _LIST)):
+                    ("remove", _REMOVE), ("fk", _FK), ("list", _LIST), ("win", _WIN)):
         m = rx.match(text)
         if m:
             name = cmd
@@ -361,6 +362,9 @@ async def on_admin_command(message: Message, bot: Bot, cmd: str, m, chat_row: di
     if cmd == "top":
         await on_top(message, bot, m, game)
         return
+    if cmd == "win":
+        await on_win(message, bot, game or await core.last(chat_id))
+        return
     if not game or game["status"] == "setup":
         await say(bot, chat_id, "🎮 сейчас нет игры со списком. Запустить: /game", reply_to=message)
         return
@@ -392,13 +396,16 @@ async def on_admin_command(message: Message, bot: Bot, cmd: str, m, chat_row: di
             except Exception:
                 pass
     elif cmd == "end":
-        await core.finish(chat_id)
+        done = await core.finish(chat_id)
         if game["list_msg_id"]:
             try:
                 await bot.unpin_chat_message(chat_id, message_id=game["list_msg_id"])
             except Exception:
                 pass
-        await say(bot, chat_id, f"🏁 Игра закончена. Игроков было: {await core.count(game['id'])}", reply_to=message)
+        line = f"🏁 Игра закончена. Игроков было: {await core.count(game['id'])}"
+        if done and done.get("awarded"):
+            line += f"\n💰 Каждому игроку +{rewards.PLAY} монет Бакси"
+        await say(bot, chat_id, line, reply_to=message)
     elif cmd == "add":
         rt = real_reply(message)
         if not rt or not rt.from_user or rt.from_user.is_bot:
@@ -422,6 +429,21 @@ async def on_admin_command(message: Message, bot: Bot, cmd: str, m, chat_row: di
             core.refresh_later(bot, game["id"], gap=0)
         else:
             await say(bot, chat_id, f"номера {pos} в списке нет", reply_to=message)
+
+
+async def on_win(message: Message, bot: Bot, game: dict | None) -> None:
+    chat_id = message.chat.id
+    rt = real_reply(message)
+    if not rt or not rt.from_user or rt.from_user.is_bot:
+        await say(bot, chat_id, "ответь «победитель» (/win) на сообщение того, кто выиграл", reply_to=message)
+        return
+    if not game:
+        await say(bot, chat_id, "🎮 игры не было, победителя отмечают в игре или сразу после неё", reply_to=message)
+        return
+    u = rt.from_user
+    given = await rewards.winner(game["id"], u.id, name_of(u))
+    tail = f": +{given} монет Бакси" if given else ""
+    await say(bot, chat_id, f"🏆 {mention(u.id, name_of(u))} побеждает{tail}", reply_to=message)
 
 
 async def on_top(message: Message, bot: Bot, m, game: dict | None) -> None:
@@ -452,4 +474,6 @@ async def on_top(message: Message, bot: Bot, m, game: dict | None) -> None:
     else:
         await tops.give(chat_id, u.id, message.from_user.id if message.from_user else 0)
         note = "постоянно"
-    await say(bot, chat_id, f"⭐ {who} теперь топ {note}: может записаться в список два раза", reply_to=message)
+    given = await rewards.top(chat_id, game["id"] if game else 0, u.id, name_of(u))
+    coins = f"\n💰 +{given} монет Бакси" if given else ""
+    await say(bot, chat_id, f"⭐ {who} теперь топ {note}: может записаться в список два раза{coins}", reply_to=message)

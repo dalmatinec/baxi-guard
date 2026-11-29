@@ -81,7 +81,8 @@ async def sticker_screen(user_id: int, note: str = "") -> tuple[str, InlineKeybo
         rows.append([btn("👁 Показать", "pf:stshow"), btn("🗑 Убрать", "pf:stdel")])
     rows.append(back("pf:home"))
     return screen("🎭 Стикер профиля", lines, path="👤 Профиль",
-                  note="Стикер приходит в чате перед твоим профилем: «профиль» или /profile. Бесплатно."), kb(*rows)
+                  note=f"Стикер приходит в чате перед твоим профилем: «профиль» или /profile. Стоит "
+                       f"{coins_text(nicks.sticker_price())} Бакси, смена так же, убрать бесплатно."), kb(*rows)
 
 
 @router.callback_query(F.data.startswith("pf:"))
@@ -104,6 +105,8 @@ async def on_profile(cb: CallbackQuery, state: FSMContext) -> None:
         if sticker:
             await cb.message.answer_sticker(sticker)
         await cb.answer()
+    elif op == "stbuy":
+        await buy_sticker(cb, state)
     elif op == "stdel":
         await nicks.set_sticker(uid, "")
         await show(cb, *await sticker_screen(uid, "✅ Стикер убран"))
@@ -113,10 +116,18 @@ async def on_profile(cb: CallbackQuery, state: FSMContext) -> None:
 
 @router.message(StateFilter(NickInput.sticker), F.sticker)
 async def on_sticker(message: Message, state: FSMContext) -> None:
-    await nicks.set_sticker(message.from_user.id, message.sticker.file_id)
-    await state.clear()
-    text, markup = await sticker_screen(message.from_user.id, "✅ Стикер сохранён")
-    await message.answer(text, reply_markup=markup)
+    """Стикер прислан: показываем цену и кнопку «Купить». Монеты спишет Бакси."""
+    price = nicks.sticker_price()
+    await state.set_state(None)
+    await state.update_data(sticker=message.sticker.file_id,
+                            sticker_ref=f"st:{message.from_user.id}:{message.sticker.file_unique_id}:{int(time.time())}")
+    have = await baxi.wallet(message.from_user.id) if baxi.configured() else None
+    lines = [row("💰", "Цена", coins_text(price))]
+    if have is not None:
+        lines.append(row("👛", "У тебя", coins_text(have)))
+    await message.answer(screen("🎭 Этот стикер в профиль?", lines, path="👤 Профиль"),
+                         reply_markup=kb([btn(f"✅ Купить за {coins_text(price)}", "pf:stbuy", style="success"),
+                                          btn("Отмена", "pf:sticker")]))
 
 
 @router.message(StateFilter(NickInput.sticker), ~F.sticker, ~F.text.startswith("/"))
@@ -185,6 +196,32 @@ async def on_nick_other(message: Message) -> None:
     await message.answer("Ник нужен текстом. Пришли ещё раз или /cancel")
 
 
+async def buy_sticker(cb: CallbackQuery, state: FSMContext) -> None:
+    data = await state.get_data()
+    uid = cb.from_user.id
+    if not data.get("sticker"):
+        await show(cb, *await sticker_screen(uid))
+        return
+    if not baxi.configured():
+        await cb.answer("Стикер покупается за монеты Бакси, а связь с ним не настроена.", show_alert=True)
+        return
+    price = nicks.sticker_price()
+    result = await baxi.spend(uid, price, data["sticker_ref"], "стикер профиля в модераторе")
+    if result is None:
+        await cb.answer("Бакси сейчас не отвечает, монеты не списаны. Попробуй через минуту.", show_alert=True)
+        return
+    if not result.get("ok"):
+        have = int(result.get("coins") or 0)
+        await show(cb, screen("🎭 Не хватает монет", [row("💰", "Нужно", coins_text(price)),
+                                                      row("👛", "У тебя", coins_text(have))],
+                              note="Монеты Бакси дают за общение, бонус дня и игры: участие, победа, топ."),
+                   kb(btn("⬅️ Назад", "pf:sticker")))
+        return
+    await nicks.set_sticker(uid, data["sticker"])
+    await state.update_data(sticker=None, sticker_ref=None)
+    await show(cb, *await sticker_screen(uid, "✅ Стикер сохранён"))
+
+
 async def buy(cb: CallbackQuery, state: FSMContext) -> None:
     data = await state.get_data()
     uid = cb.from_user.id
@@ -203,7 +240,7 @@ async def buy(cb: CallbackQuery, state: FSMContext) -> None:
         have = int(result.get("coins") or 0)
         await show(cb, screen("✨ Не хватает монет", [row("💰", "Нужно", coins_text(price)),
                                                       row("👛", "У тебя", coins_text(have))],
-                              note="Монеты Бакси дают за общение в чатах, ежедневный бонус и игры."),
+                              note="Монеты Бакси дают за общение, бонус дня и игры: участие, победа, топ."),
                    kb(btn("⬅️ Назад", "nk:home")))
         return
     nick = nicks.Nick(data["head"], data["body"], data["tail"], data["plain"])

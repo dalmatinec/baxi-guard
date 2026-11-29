@@ -58,6 +58,10 @@ def price() -> int:
     return config.NICK_PRICE
 
 
+def sticker_price() -> int:
+    return config.STICKER_PRICE
+
+
 async def init() -> None:
     await db.conn().executescript(SCHEMA)
     await db.conn().commit()

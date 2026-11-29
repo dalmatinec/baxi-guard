@@ -33,7 +33,8 @@ async def main() -> None:
     await nicks.init()  # купленные ники
     from guard import welcome
     await welcome.init()  # капчи новичков
-    from guard import owners, support
+    from guard import owners, rewards, support
+    await rewards.init()  # очередь монет Бакси за игры
     await owners.init()   # владельцы в боте вместо пропавших создателей, запросы заместителей
     await support.init()  # обращения к разработчику
     from guard.handlers.admin import load_pack

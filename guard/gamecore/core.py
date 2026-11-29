@@ -130,13 +130,25 @@ async def set_fk(game: dict, fk: int) -> None:
 
 
 async def finish(chat_id: int) -> dict | None:
-    """Закончить активную игру (сброс или новая игра поверх)."""
+    """Закончить активную игру (сброс или новая игра поверх). Игрокам монеты Бакси за участие:
+    в ответе game["awarded"] = скольким начислено (0, если игроков меньше rewards.MIN_PLAYERS)."""
     game = await active(chat_id)
     if game:
         await update(game["id"], status="done", closed_at=game["closed_at"] or time.time())
         await tops.drop_game(game["id"])
+        from guard import rewards
+        game = dict(game)
+        game["awarded"] = await rewards.game_finished(game, await entries(game["id"])) \
+            if game["status"] != "setup" else 0
     _fk_games.pop(chat_id, None)
     return game
+
+
+async def last(chat_id: int) -> dict | None:
+    """Последняя игра чата (в том числе законченная): победителя отмечают и сразу после конца."""
+    async with db.conn().execute("SELECT * FROM games WHERE chat_id = ? ORDER BY id DESC LIMIT 1", (chat_id,)) as cur:
+        row = await cur.fetchone()
+    return dict(row) if row else None
 
 
 def normalize_hashtag(text: str) -> str:
