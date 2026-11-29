@@ -10,7 +10,7 @@ from aiogram.exceptions import TelegramAPIError
 from aiogram.filters import Command, CommandObject
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 
-from guard import actions, config, db, out, perms, texts
+from guard import actions, config, db, out, parse, perms, texts
 from guard.actions import ActionError
 from guard.handlers.util import done, drop_command
 from guard.parse import FOREVER, Args, human_duration, parse_args
@@ -176,6 +176,17 @@ async def cmd_unmute(message: Message, chat_row: dict, allowed: bool) -> None:
         return
     await texts.send(message.bot, chat_row, "mod_unmute", reply_to=message, user=who(target), admin=admin_of(message))
     drop_command(message, chat_row)
+
+
+# ---------- русские команды: мут, бан, варн... ----------
+
+@router.message(F.chat.type.in_({"group", "supergroup"}), F.text.regexp(parse.RU_COMMAND_RE))
+async def ru_command(message: Message, chat_row: dict, allowed: bool) -> None:
+    """«мут 2h флуд» ответом = /mute 2h флуд. Без права в боте молча ничего не происходит."""
+    word = parse.RU_COMMAND_RE.match(message.text).group(1).lower()
+    handler = {"mute": cmd_mute, "unmute": cmd_unmute, "warn": cmd_warn, "unwarn": cmd_unwarn, "warns": cmd_warns,
+               "ban": cmd_ban, "unban": cmd_unban, "kick": cmd_kick}[parse.RU_COMMANDS[word]]
+    await handler(message, chat_row, allowed)
 
 
 # ---------- предупреждения ----------

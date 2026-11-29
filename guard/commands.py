@@ -13,10 +13,12 @@ from guard import config, db, perms
 
 log = logging.getLogger(__name__)
 
-PRIVATE = [("start", "Главное меню"), ("settings", "Мои чаты и их настройки"), ("cancel", "Отменить ввод")]
+PRIVATE = [("start", "Главное меню"), ("settings", "Мои чаты и их настройки"), ("faq", "Справка и поиск"),
+           ("cancel", "Отменить ввод")]
 OWNER_DM = [("admin", "Все чаты и здоровье бота"), *PRIVATE]
-GROUP = [("profile", "Мой профиль"), ("stat", "Активность чата"), ("info", "Информация о чате")]
-_TAIL = [("profile", "Профиль"), ("stat", "Активность"), ("info", "Информация о чате"), ("v", "Пинг")]
+GROUP = [("profile", "Мой профиль"), ("stat", "Активность чата"), ("info", "Информация о чате"), ("faq", "Справка")]
+_TAIL = [("profile", "Профиль"), ("stat", "Активность"), ("info", "Информация о чате"), ("faq", "Справка"),
+         ("v", "Пинг")]
 _PUNISH = [("mute", "Мут: ответом, время, причина"), ("unmute", "Снять мут"), ("warn", "Предупреждение"),
            ("unwarn", "Снять предупреждение"), ("warns", "Предупреждения человека")]
 _CLEAN = [("del", "Удалить сообщение"), ("pin", "Закрепить"), ("unpin", "Открепить")]
@@ -84,8 +86,8 @@ async def refresh_chat(bot: Bot, chat_id: int) -> None:
 
 async def refresh_all_once(bot: Bot) -> None:
     """Один раз после обновления: разложить меню по всем чатам (в фоне, с паузами)."""
-    if await db.kv_get("menus_v5") == "1":
+    if await db.kv_get("menus_v6") == "1":
         return
     for chat in await db.all_chats():
         await refresh_chat(bot, chat["chat_id"])
-    await db.kv_set("menus_v5", "1")
+    await db.kv_set("menus_v6", "1")

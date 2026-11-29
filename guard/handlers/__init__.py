@@ -2,12 +2,13 @@
 
 from aiogram import Router
 
-from guard.handlers import admin, auto, common, games, moderation, move, nick, settings, support, triggers, welcome
+from guard.handlers import admin, auto, common, games, guide, moderation, move, nick, settings, support, triggers, welcome
 
 
 def setup() -> Router:
     root = Router(name="root")
     root.include_router(auto.router)  # первой: проверяет всё и отдаёт чистое дальше
+    root.include_router(guide.router)  # 📖 справка и кнопки внизу лички: раньше любого ввода
     root.include_router(support.router)  # обращения и ответы разработчика: свой ввод, раньше игр и триггеров
     root.include_router(settings.group_router)  # ввод для настроек, открытых в чате: раньше игр и триггеров
     root.include_router(games.router)  # игры со списком: после автоматики, до команд

@@ -79,15 +79,15 @@ def for_group(markup: InlineKeyboardMarkup, chat_id: int) -> InlineKeyboardMarku
 
 def start_text() -> str:
     return screen(out.HEAD, [
-        "Порядок в чатах без лишнего шума.",
+        "Модератор для Telegram-чатов.",
         "",
-        "🔗 антиспам и стоп-слова",
+        "🛡 антиспам, стоп-слова, капча",
         "🚨 защита от набегов",
-        "⚠️ предупреждения, муты, баны",
-        "🧹 чистка служебных сообщений",
-        "📜 журнал всех действий",
-    ], note="Добавьте бота в чат администратором и включите нужное в настройках. По умолчанию всё "
-            "автоматическое выключено.")
+        "⚖️ роли, муты, баны, предупреждения",
+        "🎮 игры со списком",
+        "👤 профиль и свой ник",
+    ], note="Добавьте бота в чат администратором, потом «⚡ Быстрая настройка» в карточке чата. "
+            "Справка: кнопка «📖 Помощь» внизу или /faq.")
 
 
 async def add_url(bot: Bot) -> str:
@@ -99,7 +99,7 @@ async def add_url(bot: Bot) -> str:
 async def start_markup(bot: Bot, user_id: int) -> InlineKeyboardMarkup:
     from guard import owners
     rows = [btn("➕ Добавить в чат", url=await add_url(bot), accent=True),
-            [btn("⚙️ Мои чаты", "g:chats:0"), btn("📖 Команды", "g:help:0")],
+            [btn("⚙️ Мои чаты", "g:chats:0"), btn("📖 Помощь", "fq:home")],
             [btn("👤 Профиль", "pf:home"), btn("🧰 Перенос чата", "tr:home")],
             btn("🆘 Связь с разработчиком", "sp:home")]
     if await owners.heir_chats(user_id):
@@ -146,8 +146,9 @@ HELP = screen("📖 Команды в чате", [
 async def cmd_start(message: Message, command: CommandObject, state: FSMContext) -> None:
     await state.clear()
     arg = command.args or ""
-    if arg == "help":
-        await message.answer(HELP, reply_markup=kb(back("g:home:0")))
+    if arg in ("help", "faq") or arg.startswith("faq_"):
+        from guard.handlers import guide
+        await guide.send_home(message, arg[4:] if arg.startswith("faq_") else "")
         return
     if arg.startswith("s_"):
         try:
@@ -161,6 +162,8 @@ async def cmd_start(message: Message, command: CommandObject, state: FSMContext)
             return
         await message.answer(out.head("настраивать этот чат могут админы бота и владелец (создатель чата)."))
         return
+    from guard.handlers import guide
+    await message.answer("Меню бота: кнопки внизу экрана.", reply_markup=guide.reply_keyboard(message.from_user.id))
     await message.answer(start_text(), reply_markup=await start_markup(message.bot, message.from_user.id))
 
 
@@ -810,7 +813,7 @@ async def on_button(cb: CallbackQuery, state: FSMContext, bot: Bot) -> None:  # 
         await show(cb, start_text(), await start_markup(bot, user_id))
         return
     if scr == "help":
-        await show(cb, HELP, kb(back("g:home:0")))
+        await show(cb, HELP, kb(back("fq:home")))
         return
     if scr == "chats":
         await fsm.clear()

@@ -60,9 +60,18 @@ class Args:
         return bool(self.username or self.user_id)
 
 
+# русские команды модерации и их латинские пары (длинные раньше: «снять варн» до «варн»)
+RU_COMMANDS = {"снять варн": "unwarn", "размут": "unmute", "разбан": "unban", "варны": "warns", "варн": "warn",
+               "мут": "mute", "бан": "ban", "кик": "kick"}
+RU_COMMAND_RE = re.compile(r"^\s*(" + "|".join(sorted(RU_COMMANDS, key=len, reverse=True)) + r")(?=\s|$)", re.I)
+
+
 def strip_command(text: str) -> str:
-    """'/mute@bot 2h спам' -> '2h спам'."""
+    """'/mute@bot 2h спам' -> '2h спам', 'мут 2h спам' -> '2h спам'."""
     text = (text or "").strip()
+    m = RU_COMMAND_RE.match(text)
+    if m:
+        return text[m.end():].strip()
     if not text.startswith("/"):
         return text
     parts = text.split(maxsplit=1)
