@@ -125,7 +125,7 @@ async def cmd_dolgi(message: Message, chat_row: dict) -> None:
         return
     staff = await can(message)
     now = time.monotonic()
-    if not staff and now - _list_last.get(message.chat.id, 0) < 60:
+    if not staff and now - _list_last.get(message.chat.id, float("-inf")) < 60:
         return
     _list_last[message.chat.id] = now
     items = await debts.open_of(message.chat.id)

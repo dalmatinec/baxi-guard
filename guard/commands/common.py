@@ -112,7 +112,7 @@ async def activity_cmd(message: Message, chat_row: dict, allowed: bool) -> None:
         return
     now = time.monotonic()
     staff = await perms.has_any(message.bot, message.chat.id, message.from_user.id)
-    if not staff and now - _activity_last.get(message.chat.id, 0) < ACTIVITY_COOLDOWN:
+    if not staff and now - _activity_last.get(message.chat.id, float("-inf")) < ACTIVITY_COOLDOWN:
         return
     _activity_last[message.chat.id] = now
     _text, values = await activity.card(chat_row, "day")
@@ -181,7 +181,7 @@ async def info_cmd(message: Message, chat_row: dict) -> None:
         return
     now = time.monotonic()
     staff = await perms.has_any(message.bot, message.chat.id, message.from_user.id)
-    if not staff and now - _info_last.get(message.chat.id, 0) < 60:
+    if not staff and now - _info_last.get(message.chat.id, float("-inf")) < 60:
         return
     _info_last[message.chat.id] = now
     await chatinfo.send(message.bot, chat_row, reply_to=message)
