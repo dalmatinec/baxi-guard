@@ -8,7 +8,8 @@ GET /v1/chat/{chat_id}/settings        какие защиты включены
 
 muted_until: 0 не замучен, иначе до какого времени. Мут навсегда: FOREVER_TS (и "muted": true).
 
-/v1/admin/... это API для веб-админки со своим ключом WEB_API_KEY, см. guard/webapi.py."""
+/v1/admin/... это API для веб-админки со своим ключом WEB_API_KEY, см. guard/webapi.py.
+/v1/panel/... веб-панель, вход через Telegram, см. guard/panel.py (снаружи через Caddy: /panel/api/)."""
 
 import functools
 import hmac
@@ -39,11 +40,13 @@ def _key_ok(given: str, expected: str) -> bool:
 @web.middleware
 async def auth(request: web.Request, handler):
     """Веб-админка (/v1/admin/) только со своим ключом, Бакси только со своим: ключи не взаимозаменяемы."""
+    from guard import panel
     from guard.webapi import PREFIX
-    key = request.headers.get("X-Key", "")
-    expected = config.WEB_API_KEY if request.path.startswith(PREFIX) else config.BAXI_API_KEY
-    if not _key_ok(key, expected):
-        return _json({"ok": False, "error": "unauthorized"}, 401)
+    if not request.path.startswith(panel.PREFIX):   # панель проверяет вход сама (panel.auth)
+        key = request.headers.get("X-Key", "")
+        expected = config.WEB_API_KEY if request.path.startswith(PREFIX) else config.BAXI_API_KEY
+        if not _key_ok(key, expected):
+            return _json({"ok": False, "error": "unauthorized"}, 401)
     try:
         return await handler(request)
     except web.HTTPException:
@@ -108,22 +111,21 @@ async def settings(request: web.Request) -> web.Response:
 
 
 def make_app() -> web.Application:
-    app = web.Application(middlewares=[auth])
+    from guard import panel
+    app = web.Application(middlewares=[auth, panel.auth], client_max_size=256 * 1024)
     app.router.add_get("/v1/ping", ping)
     app.router.add_get(r"/v1/user/{chat_id:-?\d+}/{user_id:-?\d+}", user)
     app.router.add_get(r"/v1/chat/{chat_id:-?\d+}/stats", stats)
     app.router.add_get(r"/v1/chat/{chat_id:-?\d+}/settings", settings)
     from guard import webapi
     webapi.add_routes(app)
+    panel.add_routes(app)
     return app
 
 
 async def start() -> web.AppRunner | None:
-    """Поднять сервер. Без ключа в .env не поднимаем: открытый API без ключа не нужен."""
-    if not config.BAXI_API_KEY and not config.WEB_API_KEY:
-        log.info("BAXI_API_KEY и WEB_API_KEY пусты: внутренний API не запущен")
-        health.api_state = "выключен (нет ключей)"
-        return None
+    """Поднять сервер на 127.0.0.1. Без ключей Бакси и веб-админки их разделы отвечают 401,
+    а веб-панель (/v1/panel/) проверяет вход через Telegram сама."""
     runner = web.AppRunner(make_app(), access_log=None)
     await runner.setup()
     site = web.TCPSite(runner, HOST, config.GUARD_API_PORT)

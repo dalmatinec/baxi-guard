@@ -79,8 +79,9 @@ async def home() -> tuple[str, InlineKeyboardMarkup]:
              row("🩺", "Здоровье", ("🟢 " if good else "🟠 ") + verdict),
              f"<i>⏱ {h['uptime']} · 🧠 {h['rss']:.0f} МБ · 🗄 {h['db']:.1f} МБ · 🔌 Бакси: {h.get('baxi', 'нет')} · "
              f"🤖 {ai}</i>"]
-    web = btn("🌐 Веб-панель", web=config.WEB_PANEL_URL, style="success") if config.WEB_PANEL_URL \
-        else btn("🌐 Веб-панель", "a:web")
+    from guard import panel
+    web = [btn("🌐 Веб-панель", web=panel.panel_url(), style="success"), btn("💻 Для компьютера", "pn:link")] \
+        if panel.panel_url() else btn("🌐 Веб-панель", "a:web")
     return (screen(P_ADMIN, lines),
             kb([btn("💬 Все чаты", "a:chats:0", accent=True),
                 btn(f"🆘 Обращения · {n['tickets']}" if n["tickets"] else "🆘 Обращения", "a:tk",
@@ -483,8 +484,8 @@ async def on_admin(cb: CallbackQuery, bot: Bot, state: FSMContext) -> None:
         text, markup = await subs_screen()
     elif scr == "web":
         text, markup = (screen("🌐 Веб-панель", ["Панель ещё не подключена.",
-                                                "Нужен домен с HTTPS (например admin.твойдомен), его адрес "
-                                                "прописывается в .env: WEB_PANEL_URL=https://..."], path=P_ADMIN),
+                                                "Она работает на сайте модератора: bash /opt/baxi-guard/deploy/site.sh "
+                                                "домен. После этого здесь появится кнопка."], path=P_ADMIN),
                         kb(back("a:home:0")))
     elif scr == "bc":
         op = parts[2] if len(parts) > 2 else ""

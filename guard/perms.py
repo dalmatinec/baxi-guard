@@ -246,3 +246,24 @@ async def rights_problem(bot: Bot, chat_id: int, *needed: str) -> str:
     if miss:
         return "не хватает права: " + ", ".join(miss) + "."
     return ""
+
+
+async def chats_of(bot: Bot, user_id: int, right: int = R_SETTINGS) -> list[dict]:
+    """Чаты, где у человека есть право right (0: любое). Без перебора всех чатов через Telegram: кандидаты только те,
+    где у него роль в боте, он создатель (каким бот его видел) или владелец в боте, плюс чаты с неизвестным
+    создателем. Каждого кандидата проверяем по-настоящему (с кешем на минуту)."""
+    import asyncio
+    chats = await db.all_chats()
+    if is_owner(user_id):
+        return chats
+    roles = {r["chat_id"] for r in await db._all("SELECT chat_id FROM rights WHERE user_id = ? AND flags != 0",
+                                                 (user_id,))}
+    cand = [c for c in chats if c["chat_id"] in roles or c.get("owner_id") in (user_id, 0)
+            or c.get("owner_override") == user_id or OVERRIDES.get(c["chat_id"]) == user_id]
+    sem = asyncio.Semaphore(10)
+
+    async def check(c):
+        async with sem:
+            ok = await has(bot, c["chat_id"], user_id, right) if right else await has_any(bot, c["chat_id"], user_id)
+            return c if ok else None
+    return [c for c in await asyncio.gather(*(check(c) for c in cand[:300])) if c]

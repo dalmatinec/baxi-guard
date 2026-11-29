@@ -14,6 +14,11 @@ systemctl enable --now baxi-guard-health.timer >/dev/null
 if [ -d /var/www/guard ]; then
     .venv/bin/python tools/build_site.py >/dev/null && cp -r site/public/. /var/www/guard/
 fi
+# сайт уже есть, а веб-панели в настройке Caddy ещё нет: перенастроить один раз
+if [ -f /etc/caddy/sites/guard.caddy ] && ! grep -q "panel/api" /etc/caddy/sites/guard.caddy; then
+    DOMAIN=$(grep -E '^SITE_URL=' .env | head -1 | sed -E 's|^SITE_URL=https?://||; s|/.*||; s|["'"'"' ]||g')
+    [ -n "$DOMAIN" ] && bash deploy/site.sh "$DOMAIN" || true
+fi
 systemctl restart baxi-guard
 sleep 2
 systemctl --no-pager --lines=5 status baxi-guard || true

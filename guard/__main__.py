@@ -66,6 +66,9 @@ async def main() -> None:
     api.BOT_USERNAME = me.username or ""
     await set_commands(bot)
 
+    from guard import panel
+    panel.BOT = bot
+    await panel.init()
     runner = await api.start()  # внутренний API для Бакси, только 127.0.0.1
     from guard.menus import refresh_all_once
     tasks = [asyncio.create_task(scheduler.run(bot)), asyncio.create_task(refresh_all_once(bot)),

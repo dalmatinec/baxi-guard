@@ -100,6 +100,30 @@ async def text_get(request: web.Request) -> web.Response:
     return _ok({"chat": chat_id, "item": await _item(chat_id, key)})
 
 
+def text_fields(body: dict, *, design: bool = True) -> tuple[dict, str]:
+    """Поля текста из JSON веб-админки и панели: (поля, ошибка)."""
+    fields = {}
+    if "text" in body or "html" in body:
+        raw = body.get("html") if "html" in body else richtext.from_web(str(body.get("text") or ""))
+        html = richtext.normalize_html(str(raw or ""))
+        if len(html) > texts.MAX_HTML:
+            return {}, f"длиннее {texts.MAX_HTML} символов"
+        problem = richtext.check_html(html)
+        if problem:
+            return {}, problem
+        fields["html"] = html
+    if "photo" in body:
+        fields["photo"] = str(body["photo"] or "")[:256]
+    if "buttons" in body:
+        rows, bad = texts.parse_buttons(str(body["buttons"] or ""), design=design)
+        if bad:
+            return {}, "не понял кнопки: " + ", ".join(bad)[:300]
+        fields["buttons"] = texts.buttons_text(rows)
+    if not fields:
+        return {}, "нечего сохранять: text, html, photo или buttons"
+    return fields, ""
+
+
 async def text_put(request: web.Request) -> web.Response:
     chat_id, key = await _chat_of(request), request.match_info["key"]
     if chat_id is None or key not in texts.TEXTS:
@@ -110,25 +134,9 @@ async def text_put(request: web.Request) -> web.Response:
         return _err("нужен JSON")
     if not isinstance(body, dict):
         return _err("нужен JSON-объект")
-    fields = {}
-    if "text" in body or "html" in body:
-        raw = body.get("html") if "html" in body else richtext.from_web(str(body.get("text") or ""))
-        html = richtext.normalize_html(str(raw or ""))
-        if len(html) > texts.MAX_HTML:
-            return _err(f"длиннее {texts.MAX_HTML} символов")
-        problem = richtext.check_html(html)
-        if problem:
-            return _err(problem)
-        fields["html"] = html
-    if "photo" in body:
-        fields["photo"] = str(body["photo"] or "")[:256]
-    if "buttons" in body:
-        rows, bad = texts.parse_buttons(str(body["buttons"] or ""), design=True)
-        if bad:
-            return _err("не понял кнопки: " + ", ".join(bad)[:300])
-        fields["buttons"] = texts.buttons_text(rows)
-    if not fields:
-        return _err("нечего сохранять: text, html, photo или buttons")
+    fields, error = text_fields(body)
+    if error:
+        return _err(error)
     await texts.set_text(chat_id, key, by="web", **fields)
     return _ok({"chat": chat_id, "item": await _item(chat_id, key)})
 

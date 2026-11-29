@@ -5,7 +5,6 @@
 
 Кнопки: g:<экран>:<chat_id>[:<действие>[:<значение>]]. Права проверяются на каждое нажатие."""
 
-import asyncio
 import html as html_lib
 import logging
 import re
@@ -215,15 +214,7 @@ async def rights_line(bot: Bot, chat_id: int) -> str:
 # ---------- экраны ----------
 
 async def my_chats(bot: Bot, user_id: int) -> list[dict]:
-    chats = await db.all_chats()
-    if perms.is_owner(user_id):
-        return chats
-    sem = asyncio.Semaphore(10)
-
-    async def check_one(c):
-        async with sem:
-            return c if await perms.can_configure(bot, c["chat_id"], user_id) else None
-    return [c for c in await asyncio.gather(*(check_one(c) for c in chats[:200])) if c]
+    return await perms.chats_of(bot, user_id, perms.R_SETTINGS)
 
 
 async def chats_screen(bot: Bot, user_id: int) -> tuple[str, InlineKeyboardMarkup]:
@@ -236,8 +227,26 @@ async def chats_screen(bot: Bot, user_id: int) -> tuple[str, InlineKeyboardMarku
         mark = "🟢" if protect_count(c) else "⚪"
         lines.append(f"{mark} {chat_title(c)} · защита {protect_count(c)}/3")
         buttons.append(btn(f"{mark} {(c['title'] or str(c['chat_id']))[:30]}", f"g:c:{c['chat_id']}"))
-    return (screen(P_CHATS, lines, note="🟢 защита включена · ⚪ всё выключено"),
-            kb(*grid(buttons, 1), back("g:home:0")))
+    from guard import panel
+    web = [btn("🖥 Веб-панель", web=panel.panel_url()), btn("💻 Для компьютера", "pn:link")] if panel.panel_url() else None
+    return (screen(P_CHATS, lines, note="🟢 защита включена · ⚪ всё выключено"
+                   + (". Всё то же и тексты удобнее менять в 🖥 веб-панели." if web else "")),
+            kb(*grid(buttons, 1), web, back("g:home:0")))
+
+
+@router.callback_query(F.data == "pn:link")
+async def panel_link(cb: CallbackQuery) -> None:
+    """Ссылка на веб-панель для браузера на компьютере: одноразовая, на 15 минут."""
+    from guard import panel
+    link = await panel.login_link(cb.from_user.id, out.full_name(cb.from_user))
+    if not link:
+        await cb.answer("Веб-панель ещё не подключена", show_alert=True)
+        return
+    await cb.message.answer(
+        "💻 <b>Веб-панель на компьютере</b>\n➖➖➖➖➖\nОткройте ссылку в браузере в течение 15 минут. "
+        "Ссылка одноразовая, вход сохранится на 30 дней. Никому её не пересылайте.",
+        reply_markup=kb(btn("🖥 Открыть панель", url=link, accent=True)))
+    await cb.answer()
 
 
 def protect_status(chat: dict) -> str:

@@ -67,6 +67,8 @@ TOKEN=$(grep -E '^BOT_TOKEN=' "$DIR/.env" | head -1 | cut -d= -f2- | tr -d ' "'"
 BOT=$(curl -fsS "https://api.telegram.org/bot${TOKEN}/getMe" \
       | python3 -c 'import sys,json; print(json.load(sys.stdin)["result"]["username"])' || true)
 [ -n "$BOT" ] || { echo "Не узнал юзернейм модератора, проверь BOT_TOKEN в $DIR/.env"; exit 1; }
+PORT=$(grep -E '^GUARD_API_PORT=' "$DIR/.env" | head -1 | cut -d= -f2- | tr -d ' "'"'"'')
+PORT=${PORT:-8711}
 
 mkdir -p /etc/caddy/sites
 WWW_BLOCK=""
@@ -81,9 +83,16 @@ $DOMAIN {
     redir /bot     https://t.me/$BOT 302
     redir /add     https://t.me/$BOT?startgroup=guard&admin=delete_messages+restrict_members+pin_messages+invite_users 302
     redir /support https://t.me/$BOT?start=support 302
-    root * $WEB
-    try_files {path} {path}.html {path}/index.html /index.html
-    file_server
+    # веб-панель: страница /panel/, её API идёт в модератора на 127.0.0.1 (только /v1/panel/, остальное закрыто)
+    handle_path /panel/api/* {
+        rewrite * /v1/panel{path}
+        reverse_proxy 127.0.0.1:$PORT
+    }
+    handle {
+        root * $WEB
+        try_files {path} {path}.html {path}/index.html /index.html
+        file_server
+    }
     header {
         Strict-Transport-Security "max-age=31536000"
         X-Content-Type-Options nosniff
