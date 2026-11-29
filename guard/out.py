@@ -82,6 +82,17 @@ def mention(user_id: int, name: str) -> str:
     return f'<a href="tg://user?id={user_id}">{esc(name or str(user_id))}</a>'
 
 
+def entry_name(user_id: int, name: str, username: str = "") -> str:
+    """Имя в списке на игру: купленный ник, иначе @юзернейм, иначе имя ссылкой (если юзернейма нет)."""
+    if NICK_HOOK is not None:
+        nick = NICK_HOOK(user_id, True)
+        if nick:
+            return nick
+    if username:
+        return f"@{esc(username)}"
+    return f'<a href="tg://user?id={user_id}">{esc(name or str(user_id))}</a>'
+
+
 def display(user_id: int, name: str) -> str:
     """Имя без ссылки (топы, где не надо будить людей уведомлением). Купил ник: его ник."""
     if NICK_HOOK is not None:

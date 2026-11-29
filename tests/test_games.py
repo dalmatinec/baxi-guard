@@ -145,3 +145,17 @@ def test_chat_texts_override(tmp_path, monkeypatch):
             ("B", "https://b.com"), ("C", "tg://resolve?domain=x")]]
         assert bad == ["кривая строка"]
     run(tmp_path, monkeypatch, fn)
+
+
+def test_entry_names():
+    """Список на игру: ник, иначе @юзернейм, иначе имя ссылкой. Имя рядом с юзернеймом не пишем."""
+    from guard import out
+    from guard.games import core
+    old = out.NICK_HOOK
+    try:
+        out.NICK_HOOK = lambda uid, link: "<b>Босс</b>" if uid == 1 else None
+        assert core.entry_line(core.Entry(1, 1, "Вася Пупкин", "vasya", False), 0, 0) == "1. <b>Босс</b>"
+        assert core.entry_line(core.Entry(2, 2, "Петя Иванов", "petya", False), 0, 0) == "2. @petya"
+        assert core.entry_line(core.Entry(3, 3, "Оля", "", True), 0, 0) == '3. <a href="tg://user?id=3">Оля</a> ⭐'
+    finally:
+        out.NICK_HOOK = old

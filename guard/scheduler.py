@@ -12,7 +12,7 @@ from guard.modules import baxi, protect
 
 log = logging.getLogger(__name__)
 TICK = 30
-_last_flush = 0.0
+_last_flush = float("-inf")
 
 
 def heartbeat() -> None:

@@ -170,7 +170,7 @@ async def stop_reason(chat: dict, message: Message) -> str:
 
 def _can_escalate(chat_id: int, user_id: int) -> bool:
     key, now = (chat_id, user_id), time.monotonic()
-    if now - _escalated.get(key, 0) < ESCALATE_COOLDOWN:
+    if now - _escalated.get(key, float("-inf")) < ESCALATE_COOLDOWN:
         return False
     _escalated[key] = now
     if len(_escalated) > 5000:
@@ -186,7 +186,7 @@ async def punish(bot: Bot, chat: dict, message: Message, action: str, reason: st
     try:
         await message.delete()
     except TelegramAPIError as exc:
-        if time.monotonic() - _no_rights_logged.get(chat_id, 0) > 3600:
+        if time.monotonic() - _no_rights_logged.get(chat_id, float("-inf")) > 3600:
             _no_rights_logged[chat_id] = time.monotonic()
             log.warning("Не удалил сообщение в %s (%s): %s", chat_id, chat.get("title"), exc)
         return False
@@ -278,7 +278,7 @@ async def on_join(bot: Bot, chat: dict, user: User) -> bool:
         return False
     chat_id = chat["chat_id"]
     key, now = (chat_id, user.id), time.monotonic()
-    if now - _seen_join.get(key, 0) < 30:
+    if now - _seen_join.get(key, float("-inf")) < 30:
         return False
     _seen_join[key] = now
     if len(_seen_join) > 5000:

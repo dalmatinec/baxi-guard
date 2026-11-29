@@ -244,10 +244,8 @@ def fk_mark(n: int, need: int) -> str:
 # ---------- живое сообщение ----------
 
 def entry_line(e: Entry, fk_need: int, fk_have: int, hashtag: str = "") -> str:
-    from guard.out import esc, mention
-    line = f"{e.pos}. {mention(e.user_id, e.name or str(e.user_id))}"
-    if e.username:
-        line += f" @{esc(e.username)}"
+    from guard.out import entry_name, esc
+    line = f"{e.pos}. {entry_name(e.user_id, e.name, e.username)}"
     if hashtag:   # запись по хэштегу: у каждого его хэштег
         line += f" #{esc(hashtag)}"
     if e.top:
@@ -333,7 +331,7 @@ async def refresh(bot, game_id: int, *, gap: float = REFRESH_GAP) -> None:
     """Перерисовать живой список, не чаще раза в gap секунд (остальное склеится в одну правку)."""
     if game_id in _pending:
         return
-    wait = gap - (time.monotonic() - _last_edit.get(game_id, 0))
+    wait = gap - (time.monotonic() - _last_edit.get(game_id, float("-inf")))
     if wait > 0:
         _pending.add(game_id)
         try:

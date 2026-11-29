@@ -131,7 +131,7 @@ async def activity_period(cb: CallbackQuery) -> None:
         return
     key = (msg.chat.id, msg.message_id)
     now = time.monotonic()
-    if now - _activity_edit.get(key, 0) < 1.5:   # не даём долбить кнопки
+    if now - _activity_edit.get(key, float("-inf")) < 1.5:   # не даём долбить кнопки
         await cb.answer("Секунду…")
         return
     _activity_edit[key] = now

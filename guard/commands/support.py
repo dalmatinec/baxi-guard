@@ -183,7 +183,7 @@ async def on_button(cb: CallbackQuery, state: FSMContext, bot: Bot) -> None:  # 
 
 def too_fast(user_id: int) -> bool:
     now = time.monotonic()
-    if now - _last.get(user_id, 0) < support.FOLLOW_GAP:
+    if now - _last.get(user_id, float("-inf")) < support.FOLLOW_GAP:
         return True
     _last[user_id] = now
     if len(_last) > 5000:

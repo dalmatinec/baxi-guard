@@ -103,7 +103,7 @@ async def match(chat_id: int, text: str | None) -> dict | None:
 def cooled(chat_id: int, word: str) -> bool:
     """True: можно отвечать (с прошлого раза прошло 10 секунд)."""
     key, now = (chat_id, word), time.monotonic()
-    if now - _last.get(key, 0) < COOLDOWN:
+    if now - _last.get(key, float("-inf")) < COOLDOWN:
         return False
     _last[key] = now
     return True
