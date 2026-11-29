@@ -10,6 +10,10 @@ cp deploy/baxi-guard.service /etc/systemd/system/baxi-guard.service
 cp deploy/baxi-guard-health.service deploy/baxi-guard-health.timer /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now baxi-guard-health.timer >/dev/null
+# справка на сайте собирается из того же текста, что и /faq в боте
+if [ -d /var/www/guard ]; then
+    .venv/bin/python tools/build_site.py >/dev/null && cp -r site/. /var/www/guard/
+fi
 systemctl restart baxi-guard
 sleep 2
 systemctl --no-pager --lines=5 status baxi-guard || true

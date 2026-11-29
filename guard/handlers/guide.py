@@ -57,10 +57,7 @@ def home_screen() -> tuple[str, InlineKeyboardMarkup]:
         "<blockquote>Примеры поиска: капча, мут, перенос, ник, триггер</blockquote>"])
     sections = [btn(f"{s.icon} {s.title.split(':')[0]}", f"fq:s:{s.key}") for s in guide.SECTIONS]
     links = [btn("🔎 Поиск", "fq:find"), btn("📋 Все команды", "g:help:0")]
-    tail = []
-    if config.SITE_URL:
-        tail.append(btn("🌐 Справка на сайте", url=site_link()))
-    tail.append(btn("🆘 Разработчику", "sp:home"))
+    tail = [btn("🌐 Справка на сайте", url=site_link())] if config.SITE_URL else []
     return text, kb(*grid(sections, 2), links, tail)
 
 

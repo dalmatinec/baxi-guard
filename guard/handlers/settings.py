@@ -78,7 +78,7 @@ def for_group(markup: InlineKeyboardMarkup, chat_id: int) -> InlineKeyboardMarku
 # ---------- главное меню ----------
 
 def start_text() -> str:
-    return screen(out.HEAD, [
+    return screen("🛡 Бакси Гард", [
         "Модератор для Telegram-чатов.",
         "",
         "🛡 антиспам, стоп-слова, капча",
@@ -147,6 +147,11 @@ HELP = screen("📖 Команды в чате", [
 async def cmd_start(message: Message, command: CommandObject, state: FSMContext) -> None:
     await state.clear()
     arg = command.args or ""
+    if arg == "support":
+        from guard.handlers import support
+        text, markup = await support.home_screen(message.from_user.id)
+        await message.answer(text, reply_markup=markup)
+        return
     if arg in ("help", "faq") or arg.startswith("faq_"):
         from guard.handlers import guide
         await guide.send_home(message, arg[4:] if arg.startswith("faq_") else "")
