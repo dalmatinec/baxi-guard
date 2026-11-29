@@ -77,17 +77,26 @@ def for_group(markup: InlineKeyboardMarkup, chat_id: int) -> InlineKeyboardMarku
 
 # ---------- главное меню ----------
 
-def start_text() -> str:
-    return screen("🛡 Бакси Гард", [
-        "Модератор для Telegram-чатов.",
-        "",
-        "🛡 антиспам, стоп-слова, капча",
-        "🚨 защита от набегов",
-        "⚖️ роли, муты, баны, предупреждения",
-        "🎮 игры со списком",
-        "👤 профиль и свой ник",
-    ], note="Добавьте бота в чат администратором, потом «⚡ Быстрая настройка» в карточке чата. "
-            "Справка: кнопка «📖 Помощь» внизу или /faq.")
+async def start_screen(bot: Bot, user) -> tuple[str, str, InlineKeyboardMarkup]:
+    """Стартовое сообщение: (текст, медиа, кнопки). Текст, картинку и кнопки-ссылки владелец бота меняет в
+    Супер-админке → ✉️ Тексты бота → Личка бота, премиум-эмодзи работают как везде."""
+    from guard import texts
+    msg = await texts.template(texts.GLOBAL, "dm_start")
+    html = texts.fill(msg.html, {"name": out.esc(out.full_name(user))})
+    markup = await start_markup(bot, user.id)
+    own = texts.markup(msg)
+    if own is not None:
+        markup = InlineKeyboardMarkup(inline_keyboard=[*own.inline_keyboard, *markup.inline_keyboard])
+    return html, msg.photo, markup
+
+
+async def send_start(message: Message, user) -> None:
+    from guard import texts
+    html, photo, markup = await start_screen(message.bot, user)
+    if photo:
+        await texts.send_media(message.bot, message.chat.id, photo, caption=html, markup=markup)
+    else:
+        await message.answer(html, reply_markup=markup, link_preview_options=out.NO_PREVIEW)
 
 
 async def add_url(bot: Bot) -> str:
@@ -98,10 +107,13 @@ async def add_url(bot: Bot) -> str:
 
 async def start_markup(bot: Bot, user_id: int) -> InlineKeyboardMarkup:
     from guard import owners
-    rows = [btn("➕ Добавить в чат", url=await add_url(bot), accent=True),
-            [btn("⚙️ Мои чаты", "g:chats:0"), btn("📖 Помощь", "fq:home")],
-            [btn("👤 Профиль", "pf:home"), btn("🧰 Перенос чата", "tr:home")],
-            btn("🆘 Связь с разработчиком", "sp:home")]
+    rows = [btn("➕ Добавить в группу", url=await add_url(bot), style="success"),
+            [btn("⚙️ Мои чаты", "g:chats:0"), btn("👤 Профиль", "pf:home")],
+            [btn("📋 Все команды", "fq:cmd:s"), btn("📖 Справка", "fq:home")],
+            [btn("🌐 Наш сайт", url=config.SITE_URL) if config.SITE_URL else btn("🧰 Перенос чата", "tr:home"),
+             btn("🆘 Поддержка", "sp:home")]]
+    if config.SITE_URL:
+        rows.append(btn("🧰 Перенос чата", "tr:home"))
     if await owners.heir_chats(user_id):
         rows.append(btn("🔑 Права владельца", "ow:me"))
     if perms.is_owner(user_id):
@@ -143,6 +155,19 @@ HELP = screen("📖 Команды в чате", [
 
 # ---------- вход ----------
 
+async def drop_reply_keyboard(message: Message) -> None:
+    """Один раз убрать нижние кнопки, если их показывала прошлая версия бота."""
+    key = f"rk_off:{message.from_user.id}"
+    if await db.kv_get(key):
+        return
+    await db.kv_set(key, "1")
+    from aiogram.types import ReplyKeyboardRemove
+    try:
+        tmp = await message.answer("⌛", reply_markup=ReplyKeyboardRemove())
+        await tmp.delete()
+    except Exception:
+        pass
+
 @router.message(CommandStart())
 async def cmd_start(message: Message, command: CommandObject, state: FSMContext) -> None:
     await state.clear()
@@ -168,9 +193,8 @@ async def cmd_start(message: Message, command: CommandObject, state: FSMContext)
             return
         await message.answer(out.head("настраивать этот чат могут админы бота и владелец (создатель чата)."))
         return
-    from guard.handlers import guide
-    await message.answer("Меню бота: кнопки внизу экрана.", reply_markup=guide.reply_keyboard(message.from_user.id))
-    await message.answer(start_text(), reply_markup=await start_markup(message.bot, message.from_user.id))
+    await drop_reply_keyboard(message)
+    await send_start(message, message.from_user)
 
 
 @router.message(Command("settings"))
@@ -671,6 +695,8 @@ async def texts_home(chat_id: int) -> tuple[str, InlineKeyboardMarkup]:
     own = await texts.custom_keys(chat_id)
     lines, buttons = [], []
     for n, group in enumerate(texts.groups()):
+        if chat_id and group in texts.GLOBAL_ONLY_GROUPS:
+            continue
         keys = texts.keys_of(group)
         mine = len([k for k in keys if k in own])
         icon = texts.GROUP_ICONS.get(group, "📝")
@@ -816,10 +842,16 @@ async def on_button(cb: CallbackQuery, state: FSMContext, bot: Bot) -> None:  # 
 
     if scr == "home":
         await fsm.clear()
-        await show(cb, start_text(), await start_markup(bot, user_id))
+        html, photo, markup = await start_screen(bot, cb.from_user)
+        if photo:   # сообщение с картинкой не получится сделать из текстового: шлём новое
+            await send_start(cb.message, cb.from_user)
+            await cb.answer()
+        else:
+            await show(cb, html, markup)
         return
-    if scr == "help":
-        await show(cb, HELP, kb(back("fq:home")))
+    if scr == "help":   # старые кнопки «📖 Команды»: теперь команды по разделам
+        from guard.handlers import guide
+        await show(cb, *guide.commands_screen("s"))
         return
     if scr == "chats":
         await fsm.clear()

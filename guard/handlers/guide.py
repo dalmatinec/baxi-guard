@@ -1,44 +1,23 @@
-"""📖 Справка (/faq, /help, «помощь») и кнопки меню внизу лички.
+"""📖 Справка (/faq, /help, «помощь») и 📋 все команды по разделам.
 
 В личке: разделы кнопками, поиск по слову, связанные разделы, ссылка на тот же раздел на сайте. В чате: короткий
-ответ с кнопкой «Открыть в личке» и сайтом, чтобы не засорять чат. Текст справки: guard/guide.py.
-
-Кнопки внизу лички работают из любого места, даже посреди ввода (ввод при этом отменяется)."""
+ответ с кнопкой «Открыть в личке» и сайтом, чтобы не засорять чат. Текст справки: guard/guide.py."""
 
 from aiogram import Bot, F, Router
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import StateFilter
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
-from aiogram.types import (CallbackQuery, InlineKeyboardMarkup, KeyboardButton, Message, ReplyKeyboardMarkup)
+from aiogram.types import CallbackQuery, InlineKeyboardMarkup, Message
 
-from guard import config, guide, out, perms
+from guard import config, guide, out
 from guard.ui import DIV, btn, grid, kb
 
 router = Router(name="guide")
 TITLE = "📖 Справка Бакси Гарда"
 
-# кнопки внизу лички: подпись → что открыть
-R_PROFILE, R_CHATS, R_HELP, R_MOVE, R_SUPPORT, R_ADMIN = (
-    "👤 Профиль", "⚙️ Мои чаты", "📖 Помощь", "🧰 Перенос чата", "🆘 Связь с разработчиком", "🛠 Супер-админка")
-REPLY_BUTTONS = {R_PROFILE, R_CHATS, R_HELP, R_MOVE, R_SUPPORT, R_ADMIN}
-
-
 class GuideInput(StatesGroup):
     query = State()
-
-
-def _kb_button(text: str, style: str | None = None) -> KeyboardButton:
-    return KeyboardButton(text=text, style=style) if style else KeyboardButton(text=text)
-
-
-def reply_keyboard(user_id: int) -> ReplyKeyboardMarkup:
-    rows = [[_kb_button(R_PROFILE, "primary")], [_kb_button(R_CHATS, "primary")], [_kb_button(R_HELP, "success")],
-            [_kb_button(R_MOVE), _kb_button(R_SUPPORT)]]
-    if perms.is_owner(user_id):
-        rows.append([_kb_button(R_ADMIN, "success")])
-    return ReplyKeyboardMarkup(keyboard=rows, resize_keyboard=True, is_persistent=True,
-                               input_field_placeholder="Выберите кнопку")
 
 
 def site_link(key: str = "") -> str:
@@ -56,7 +35,7 @@ def home_screen() -> tuple[str, InlineKeyboardMarkup]:
         "пришлите слово.",
         "<blockquote>Примеры поиска: капча, мут, перенос, ник, триггер</blockquote>"])
     sections = [btn(f"{s.icon} {s.title.split(':')[0]}", f"fq:s:{s.key}") for s in guide.SECTIONS]
-    links = [btn("🔎 Поиск", "fq:find"), btn("📋 Все команды", "g:help:0")]
+    links = [btn("🔎 Поиск", "fq:find"), btn("📋 Все команды", "fq:cmd:g")]
     tail = [btn("🌐 Справка на сайте", url=site_link())] if config.SITE_URL else []
     return text, kb(*grid(sections, 2), links, tail)
 
@@ -65,11 +44,39 @@ def section_text(s: guide.Section) -> str:
     lines = [f"{s.icon} <b>{s.title}</b>", f"<i>{s.lead}</i>", ""]
     lines += [f"• {p}" for p in s.points]
     if s.commands:
-        cmds = " · ".join(f"<code>{ru}</code>" + (f" (<code>{lat}</code>)" if lat != ru else "")
-                          for ru, lat in s.commands)
+        cmds = " · ".join(command_label(ru, lat) for ru, lat, _ in s.commands)
         lines += ["", f"📋 <b>Команды:</b> {cmds}"]
     lines += ["", f"🔎 <b>Ключевые слова:</b> {', '.join(s.words)}", f"👥 {guide.WHO[s.who]}"]
     return "\n".join(lines)
+
+
+def command_label(ru: str, lat: str) -> str:
+    return f"<code>{out.esc(ru)}</code>" + (f" (<code>{out.esc(lat)}</code>)" if lat != ru else "")
+
+
+def commands_screen(origin: str = "g") -> tuple[str, InlineKeyboardMarkup]:
+    """📋 Все команды по разделам. origin: s (пришли со старта) или g (из справки), чтобы «Назад» вёл туда же."""
+    with_cmds = [s for s in guide.SECTIONS if s.commands]
+    text = "\n".join([
+        "📋 <b>Все команды</b>", DIV,
+        "Выберите раздел. Команды пишутся в чате, у каждой русской есть латинская в скобках. Кого: ответом на "
+        "сообщение, @username или ID. Время: 30m, 2h, 3d, 1w."])
+    buttons = [btn(f"{s.icon} {s.title.split(':')[0]} · {len(s.commands)}", f"fq:c:{s.key}:{origin}") for s in with_cmds]
+    rows = [*grid(buttons, 2)]
+    if config.SITE_URL:
+        rows.append(btn("🌐 Все команды на сайте", url=site_link()))
+    rows.append(btn("⬅️ Назад", "g:home:0" if origin == "s" else "fq:home"))
+    return text, kb(*rows)
+
+
+def category_screen(key: str, origin: str = "g") -> tuple[str, InlineKeyboardMarkup]:
+    s = guide.BY_KEY.get(key)
+    if s is None or not s.commands:
+        return commands_screen(origin)
+    lines = [f"{s.icon} <b>{s.title}</b> · команды", DIV]
+    lines += [f"{command_label(ru, lat)}\n    {out.esc(what)}" for ru, lat, what in s.commands]
+    lines += ["", f"👥 {guide.WHO[s.who]}"]
+    return "\n".join(lines), kb([btn("📖 Подробнее", f"fq:s:{s.key}"), btn("⬅️ Назад", f"fq:cmd:{origin}")])
 
 
 def section_screen(key: str) -> tuple[str, InlineKeyboardMarkup]:
@@ -134,35 +141,6 @@ async def group_help(message: Message, bot: Bot) -> None:
     await message.reply("📖 Справка по боту: разделы, команды и поиск.", reply_markup=kb(*rows))
 
 
-@router.message(F.chat.type == "private", F.text.in_(REPLY_BUTTONS), StateFilter("*"))
-async def reply_button(message: Message, state: FSMContext, bot: Bot) -> None:
-    """Кнопки внизу лички. Любой ввод при этом отменяется, иначе подпись кнопки ушла бы туда как текст."""
-    await state.clear()
-    uid = message.from_user.id
-    text = message.text
-    if text == R_HELP:
-        await send_home(message)
-        return
-    if text == R_PROFILE:
-        from guard.handlers import nick
-        t, m = await nick.profile_home(message.from_user)
-    elif text == R_CHATS:
-        from guard.handlers import settings
-        t, m = await settings.chats_screen(bot, uid)
-    elif text == R_MOVE:
-        from guard.handlers import move
-        t, m = await move.home_screen(bot, uid)
-    elif text == R_SUPPORT:
-        from guard.handlers import support
-        t, m = await support.home_screen(uid)
-    elif text == R_ADMIN and perms.is_owner(uid):
-        from guard.handlers import admin
-        t, m = await admin.home()
-    else:
-        return
-    await message.answer(t, reply_markup=m, link_preview_options=out.NO_PREVIEW)
-
-
 @router.callback_query(F.data.startswith("fq:"))
 async def on_guide(cb: CallbackQuery, state: FSMContext) -> None:
     parts = cb.data.split(":")
@@ -172,6 +150,10 @@ async def on_guide(cb: CallbackQuery, state: FSMContext) -> None:
         await show(cb, *home_screen())
     elif op == "s" and len(parts) > 2:
         await show(cb, *section_screen(parts[2]))
+    elif op == "cmd":
+        await show(cb, *commands_screen(parts[2] if len(parts) > 2 else "g"))
+    elif op == "c" and len(parts) > 2:
+        await show(cb, *category_screen(parts[2], parts[3] if len(parts) > 3 else "g"))
     elif op == "find":
         if cb.message.chat.type != "private":
             await cb.answer("Поиск работает в личке бота", show_alert=True)

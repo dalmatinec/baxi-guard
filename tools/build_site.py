@@ -26,15 +26,15 @@ def section_html(s: guide.Section) -> str:
     cmds = ""
     if s.commands:
         chips = "".join(
-            f'<span class="cmd"><code>{esc(ru)}</code>' + (f'<i>{esc(lat)}</i>' if lat != ru else "") + "</span>"
-            for ru, lat in s.commands)
+            f'<span class="cmd" title="{esc(what)}"><code>{esc(ru)}</code>' + (f'<i>{esc(lat)}</i>' if lat != ru else "")
+            + "</span>" for ru, lat, what in s.commands)
         cmds = f'<div class="cmds"><b>Команды</b>{chips}</div>'
     see = ""
     if s.see:
         links = "".join(f'<a href="#{k}">{guide.BY_KEY[k].icon} {esc(guide.BY_KEY[k].title)}</a>'
                         for k in s.see if k in guide.BY_KEY)
         see = f'<div class="see">Смотрите также: {links}</div>'
-    search = " ".join([s.title, s.lead, *s.points, *s.words, *(c for pair in s.commands for c in pair)])
+    search = " ".join([s.title, s.lead, *s.points, *s.words, *(c for trio in s.commands for c in trio)])
     return f"""
 <article class="sec" id="{s.key}" data-who="{s.who}" data-text="{esc(search.lower().replace('ё', 'е'))}">
   <header><span class="ico">{s.icon}</span><div><h3>{esc(s.title)}</h3><p class="lead">{esc(s.lead)}</p></div>
