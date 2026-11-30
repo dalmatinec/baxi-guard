@@ -26,6 +26,7 @@ IMG = ROOT / "site" / "img"
 LINKS = [("/", "🏠 Главная"), ("/#look", "📸 Как выглядит"), ("/#can", "🛡 Что умеет"), ("/commands", "📋 Команды"),
          ("/help", "📖 Справка"), ("/bot", "🤖 Открыть бота"), ("/support", "🆘 Написать разработчику")]
 MENU_CSS = """
+html{scroll-padding-top:84px;scroll-behavior:smooth}
 .mbtn{display:none;width:44px;height:44px;border-radius:12px;border:1px solid #33465b;background:transparent;color:#eef2f6;font-size:20px;cursor:pointer}
 .mnav{display:flex;align-items:center;gap:20px;font-size:15px}.mnav a{color:#b9c6d3}.mnav a:hover{color:#fff;text-decoration:none}
 .mpanel{display:none;position:fixed;left:0;right:0;top:64px;z-index:30;background:#10161e;border-bottom:1px solid #223042;padding:8px 20px 18px;box-shadow:0 20px 40px rgba(0,0,0,.5)}
