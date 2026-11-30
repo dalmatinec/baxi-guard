@@ -77,6 +77,16 @@ h1,h2,h3{font-family:Unbounded,Inter,sans-serif;letter-spacing:-.02em;margin:0}
 
 /* разделы */
 section{padding:84px 0 0}
+.ccs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.cc{display:grid;grid-template-columns:auto 1fr auto;align-items:center;column-gap:14px;row-gap:10px;padding:16px 18px;border-radius:16px;background:var(--card);border:1px solid var(--line);color:var(--text);text-decoration:none;transition:transform .15s,border-color .15s}
+.cc:hover{transform:translateY(-2px);border-color:rgba(255,181,71,.55);text-decoration:none}
+.cc-ico{font-size:24px;width:44px;height:44px;border-radius:12px;background:rgba(255,181,71,.1);display:grid;place-items:center}
+.cc-t{display:flex;flex-direction:column;min-width:0}.cc-t b{font-size:17px;line-height:1.25}.cc-t small{color:var(--mut);font-size:13px}
+.cc-go{color:var(--amber);font-size:26px;line-height:1}
+.cc-chips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+.cc-chips code{font:13px ui-monospace,Menlo,Consolas,monospace;padding:4px 8px;border-radius:8px;background:rgba(255,181,71,.1);color:var(--amber)}
+.cc-chips .more{font-size:13px;color:var(--mut);padding:4px 2px}
+.cc-all{text-align:center;margin-top:22px}
 .kick{color:var(--amber);font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
 .sec-h{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:26px}
 .sec-h h2{font-size:clamp(28px,4vw,44px);line-height:1.1;margin-top:8px}
@@ -185,7 +195,7 @@ footer a:hover{color:var(--text)}
     <span class="tag"><b></b>Telegram-модератор</span>
     <h1>Бакси <span>Гард</span></h1>
     <p>Удаляет спам, проверяет новичков капчей, раздаёт роли команде и ведёт игры со списком. Настройки в личке бота, по кнопкам.</p>
-    <div class="acts"><a class="btn amber" href="/add">➕ Добавить в группу</a><a class="btn line" href="/bot">Открыть бота</a></div>
+    <div class="acts"><a class="btn amber" href="/add">➕ Добавить в группу</a><a class="btn line" href="/commands">📋 Все команды</a><a class="btn line" href="/bot">Открыть бота</a></div>
     <div class="note">Добавили, дали права админа, нажали «⚡ Быстрая настройка». Всё.</div>
   </div>
   <div class="phone" aria-label="Пример работы в чате">
@@ -205,6 +215,13 @@ footer a:hover{color:var(--text)}
     </div>
   </div>
   <div class="rail-wrap"><div class="rail" id="rail"></div></div>
+</div></section>
+
+<section id="commands"><div class="wrap">
+  <div class="sec-h rv"><div><div class="kick">Команды</div><h2>Все команды по разделам</h2></div>
+    <p>У каждой команды русская и латинская форма: «мут» и /mute. Нажмите на раздел, откроется список с пояснениями.</p></div>
+  <div class="ccs"><!--COMMANDS--></div>
+  <div class="cc-all rv"><a class="btn amber" href="/commands">📋 Открыть все команды</a></div>
 </div></section>
 
 <section id="can"><div class="wrap">

@@ -32,18 +32,47 @@ MENU_CSS = """
 .mpanel a{display:flex;align-items:center;min-height:50px;border-bottom:1px solid #1b2635;color:#eef2f6;font-size:17px;text-decoration:none}
 .mpanel a.cta{justify-content:center;margin-top:12px;border:0;border-radius:14px;background:#ffb547;color:#1a1205;font-weight:700}
 .mpanel.on{display:block}
-@media (max-width:900px){.mnav{display:none}.mbtn{display:inline-flex;align-items:center;justify-content:center}}
+.mcmd{display:none;align-items:center;gap:6px;height:44px;padding:0 14px;border-radius:12px;background:rgba(255,181,71,.14);border:1px solid rgba(255,181,71,.45);color:#ffb547;font-weight:700;font-size:15px;text-decoration:none;white-space:nowrap}
+.mcmd:hover{text-decoration:none;background:rgba(255,181,71,.22)}
+.mnav a.on{color:#ffb547}
+@media (max-width:900px){.mnav{display:none}.mbtn{display:inline-flex;align-items:center;justify-content:center}.mcmd{display:inline-flex}}
 """
+# меню закрывается после нажатия на пункт, по тапу мимо и по Esc
+MENU_JS = """<script>(function(){var p=document.getElementById('mpanel'),b=document.querySelector('.mbtn');if(!p||!b)return;
+function close(){p.classList.remove('on');b.setAttribute('aria-expanded','false');b.textContent='☰'}
+b.addEventListener('click',function(e){e.stopPropagation();var on=p.classList.toggle('on');b.setAttribute('aria-expanded',on);b.textContent=on?'✕':'☰'});
+p.addEventListener('click',function(e){if(e.target.closest('a'))close()});
+document.addEventListener('click',function(e){if(p.classList.contains('on')&&!p.contains(e.target))close()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
+window.addEventListener('hashchange',close)})();</script>"""
 
 
 def menu_html() -> str:
     nav = "".join(f'<a href="{h}">{esc(t.split(" ", 1)[1])}</a>' for h, t in LINKS[2:5])
     panel = "".join(f'<a href="{h}">{esc(t)}</a>' for h, t in LINKS) + '<a class="cta" href="/add">➕ Добавить в группу</a>'
-    return (f'<nav class="mnav">{nav}</nav>'
-            '<button class="mbtn" type="button" aria-label="Меню" aria-expanded="false" onclick="'
-            "var p=document.getElementById('mpanel'),on=p.classList.toggle('on');this.setAttribute('aria-expanded',on);"
-            "this.textContent=on?'✕':'☰'"
-            f'">☰</button><div class="mpanel" id="mpanel">{panel}</div>')
+    return (f'<nav class="mnav">{nav}</nav><a class="mcmd" href="/commands">📋 Команды</a>'
+            '<button class="mbtn" type="button" aria-label="Меню" aria-expanded="false">☰</button>'
+            f'<div class="mpanel" id="mpanel">{panel}</div>{MENU_JS}')
+
+
+def commands_block() -> str:
+    """Главная: разделы команд карточками, каждая ведёт в свой раздел на /commands."""
+    cards = []
+    for s in sorted((s for s in guide.SECTIONS if s.commands), key=lambda s: -len(s.commands)):
+        n = len(s.commands)
+        chips = "".join(f"<code>{esc(ru)}</code>" for ru, _, _ in s.commands[:4])
+        more = f'<span class="more">+{n - 4}</span>' if n > 4 else ""
+        cards.append(f'<a class="cc rv" href="/commands#{s.key}"><span class="cc-ico">{s.icon}</span>'
+                     f'<span class="cc-t"><b>{esc(s.title)}</b><small>{n} {plural(n, "команда", "команды", "команд")}'
+                     f' · {guide.WHO[s.who]}</small></span><span class="cc-go">›</span>'
+                     f'<span class="cc-chips">{chips}{more}</span></a>')
+    return "".join(cards)
+
+
+def plural(n: int, one: str, few: str, many: str) -> str:
+    if n % 10 == 1 and n % 100 != 11:
+        return one
+    return few if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14 else many
 
 
 def esc(text: str) -> str:
@@ -320,6 +349,7 @@ def main() -> None:
     home = (OUT / "index.html").read_text(encoding="utf-8")
     ver = img_version()
     home = home.replace(".webp'", f".webp?v={ver}'").replace('.webp"', f'.webp?v={ver}"')
+    home = home.replace("<!--COMMANDS-->", commands_block())
     (OUT / "index.html").write_text(home.replace("/*MENU_CSS*/", MENU_CSS).replace("<!--MENU-->", menu_html()),
                                     encoding="utf-8")
     (OUT / "robots.txt").write_text("User-agent: *\nAllow: /\n", encoding="utf-8")
