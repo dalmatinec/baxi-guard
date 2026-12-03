@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Бакси Гард: модератор для Telegram-чатов</title>
+<meta name="description" content="Бакси Гард удаляет спам, проверяет новичков капчей, раздаёт роли команде, ведёт игры со списком. Работает вместе с ботом Бакси.">
+<meta property="og:title" content="Бакси Гард">
+<meta property="og:description" content="Модератор для Telegram-чатов: антиспам, капча, роли, игры, профиль и свой ник.">
+<meta property="og:image" content="/img/card.webp">
+<meta name="theme-color" content="#0a0e13">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23ffb547'/%3E%3Cpath d='M12 4l7 2.6V12c0 4.3-3 7-7 8-4-1-7-3.7-7-8V6.6z' fill='none' stroke='%230a0e13' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0a0e13;--ink2:#10161e;--card:#141c26;--line:#223042;--text:#eef2f6;--mut:#8fa1b3;--sub:#b9c6d3;--amber:#ffb547;--blue:#3b8eea;--red:#ff5d5d;--green:#3ccf8e}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--ink);color:var(--text);font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+img{display:block;max-width:100%}
+.wrap{max-width:1160px;margin:0 auto;padding:0 20px}
+h1,h2,h3{font-family:Unbounded,Inter,sans-serif;letter-spacing:-.02em;margin:0}
+.grid-bg{position:fixed;inset:0;z-index:-1;background:
+  radial-gradient(900px 500px at 85% -10%,rgba(255,181,71,.10),transparent 60%),
+  radial-gradient(700px 500px at -10% 30%,rgba(59,142,234,.10),transparent 60%),
+  linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px) 0 0/48px 48px,
+  linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px) 0 0/48px 48px,var(--ink)}
+
+/* шапка */
+.top{position:sticky;top:0;z-index:20;background:rgba(10,14,19,.85);backdrop-filter:saturate(140%) blur(10px);border-bottom:1px solid rgba(255,255,255,.06)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:64px}
+.logo{display:flex;align-items:center;gap:10px;font-family:Unbounded,sans-serif;font-weight:800;font-size:17px}
+.logo i{width:34px;height:34px;border-radius:10px;background:var(--amber);display:inline-flex;align-items:center;justify-content:center}
+.links{display:flex;align-items:center;gap:22px;font-size:15px;color:var(--sub)}
+.links a:hover{color:var(--text)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:14px;font-weight:700;font-size:15px;white-space:nowrap;transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn.amber{background:var(--amber);color:#1a1205;box-shadow:0 8px 30px -8px rgba(255,181,71,.6)}
+.btn.line{border:1px solid #33465b;color:var(--text)}
+.btn.small{min-height:40px;padding:0 16px;font-size:14px}
+
+/*MENU_CSS*/
+/* первый экран */
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center;padding-top:64px;padding-bottom:40px}
+.tag{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,181,71,.35);color:var(--amber);font-size:13px;font-weight:600}
+.tag b{width:8px;height:8px;border-radius:4px;background:var(--green);box-shadow:0 0 0 0 rgba(60,207,142,.6);animation:ping 2s infinite}
+@keyframes ping{70%{box-shadow:0 0 0 8px rgba(60,207,142,0)}100%{box-shadow:0 0 0 0 rgba(60,207,142,0)}}
+.hero h1{font-size:clamp(40px,6.4vw,76px);line-height:1;margin:18px 0 18px}
+.hero h1 span{color:var(--amber)}
+.hero p{font-size:19px;color:var(--sub);margin:0 0 28px;max-width:540px}
+.acts{display:flex;flex-wrap:wrap;gap:12px}
+.note{margin-top:18px;font-size:14px;color:var(--mut)}
+
+/* живой чат */
+.phone{position:relative;border-radius:30px;background:#0e1621;border:1px solid #233246;box-shadow:0 40px 80px -30px rgba(0,0,0,.8),0 0 0 8px rgba(255,255,255,.02);overflow:hidden;max-width:420px;margin-left:auto;width:100%}
+.ph-head{display:flex;align-items:center;gap:12px;padding:12px 16px;background:#17212b;border-bottom:1px solid #0b121a}
+.ph-av{width:38px;height:38px;border-radius:19px;background:#c46a2f;display:flex;align-items:center;justify-content:center;font-weight:700}
+.ph-t{font-weight:600;font-size:15px}.ph-s{font-size:12px;color:var(--mut)}
+.feed{height:440px;padding:14px 12px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:8px;overflow:hidden}
+.m{max-width:85%;padding:8px 11px 6px;border-radius:14px;font-size:14px;line-height:1.45;background:#182533;animation:pop .35s ease-out both}
+.m .n{font-size:13px;font-weight:600;margin-bottom:1px}
+.m.bot .n{color:#64b5ef}.m.u1 .n{color:#e7a347}.m.u2 .n{color:#5fc28d}.m.u3 .n{color:#e46b8a}
+.m.spam{transition:opacity .6s,transform .6s}
+.m.spam.gone{opacity:0;transform:translateX(-30px) scale(.96)}
+.m.spam.hit{outline:2px solid var(--red);outline-offset:2px}
+.m .lnk{color:#6ab3f3;text-decoration:underline}
+.m .kb{display:flex;gap:4px;margin-top:6px}.m .kb span{flex:1;text-align:center;border-radius:9px;background:#2b5278;padding:6px;font-size:13px}
+.m .kb span.ok{background:#23843d}
+.svc{align-self:center;font-size:12px;color:#c9d4df;background:rgba(0,0,0,.35);padding:4px 10px;border-radius:12px;animation:pop .35s ease-out both}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+
+/* бегущая строка команд */
+.ticker{border-block:1px solid rgba(255,255,255,.07);background:rgba(255,181,71,.04);overflow:hidden;white-space:nowrap;margin:20px 0 0}
+.ticker div{display:inline-block;padding:14px 0;animation:run 40s linear infinite;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;color:var(--sub)}
+.ticker span{margin:0 14px}.ticker em{font-style:normal;color:var(--amber)}
+@keyframes run{to{transform:translateX(-50%)}}
+
+/* разделы */
+section{padding:84px 0 0}
+.ccs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.cc{display:grid;grid-template-columns:auto 1fr auto;align-items:center;column-gap:14px;row-gap:10px;padding:16px 18px;border-radius:16px;background:var(--card);border:1px solid var(--line);color:var(--text);text-decoration:none;transition:transform .15s,border-color .15s}
+.cc:hover{transform:translateY(-2px);border-color:rgba(255,181,71,.55);text-decoration:none}
+.cc-ico{font-size:24px;width:44px;height:44px;border-radius:12px;background:rgba(255,181,71,.1);display:grid;place-items:center}
+.cc-t{display:flex;flex-direction:column;min-width:0}.cc-t b{font-size:17px;line-height:1.25}.cc-t small{color:var(--mut);font-size:13px}
+.cc-go{color:var(--amber);font-size:26px;line-height:1}
+.cc-chips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+.cc-chips code{font:13px ui-monospace,Menlo,Consolas,monospace;padding:4px 8px;border-radius:8px;background:rgba(255,181,71,.1);color:var(--amber)}
+.cc-chips .more{font-size:13px;color:var(--mut);padding:4px 2px}
+.cc-all{text-align:center;margin-top:22px}
+.kick{color:var(--amber);font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+.sec-h{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:26px}
+.sec-h h2{font-size:clamp(28px,4vw,44px);line-height:1.1;margin-top:8px}
+.sec-h p{margin:0;color:var(--sub);max-width:440px}
+
+/* галерея */
+.rail-wrap{position:relative}
+.rail{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:20px;padding:6px 20px 26px;margin:0 -20px;scrollbar-width:none;cursor:grab}
+.rail::-webkit-scrollbar{display:none}
+.shot{flex:0 0 260px;scroll-snap-align:start;background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit;cursor:zoom-in}
+.shot .frame{border-radius:22px;overflow:hidden;border:1px solid #233246;background:#0e1621;height:420px;position:relative;transition:transform .25s,border-color .25s}
+.shot .frame img{width:100%}
+.shot .frame::after{content:"";position:absolute;inset:auto 0 0 0;height:90px;background:linear-gradient(transparent,#0e1621)}
+.shot:hover .frame,.shot:focus-visible .frame{transform:translateY(-6px) rotate(-.6deg);border-color:var(--amber)}
+.shot b{display:block;margin-top:12px;font-size:16px}.shot small{color:var(--mut);font-size:14px}
+.arrows{display:flex;gap:8px}
+.arrows button{width:48px;height:48px;border-radius:24px;border:1px solid #33465b;background:transparent;color:var(--text);font-size:20px;cursor:pointer}
+.arrows button:hover{border-color:var(--amber);color:var(--amber)}
+
+/* стопка карточек */
+.stack{display:flex;flex-direction:column;gap:22px}
+.st{position:sticky;top:90px;display:grid;grid-template-columns:1.1fr .9fr;gap:28px;align-items:center;min-height:360px;padding:34px;border-radius:28px;background:var(--card);border:1px solid var(--line);box-shadow:0 -20px 40px -20px rgba(0,0,0,.6);overflow:hidden}
+.st:nth-child(2){top:106px}.st:nth-child(3){top:122px}.st:nth-child(4){top:138px}.st:nth-child(5){top:154px}
+.st .num{font-family:Unbounded,sans-serif;font-size:14px;color:var(--amber)}
+.st h3{font-size:clamp(24px,3vw,34px);margin:10px 0 12px}
+.st p{color:var(--sub);margin:0 0 14px}
+.st ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px}
+.st li{padding:6px 12px;border-radius:999px;background:#1d2835;border:1px solid #2a3a4d;font-size:14px}
+.st .pic{height:300px;border-radius:18px;overflow:hidden;border:1px solid #233246;cursor:zoom-in;position:relative;background:#0e1621}
+.st .pic img{width:100%;transform:translateY(0);transition:transform 6s ease-in-out}
+.st .pic:hover img{transform:translateY(-35%)}
+.st.c1{background:linear-gradient(135deg,#1a1410,#141c26 60%)}
+.st.c2{background:linear-gradient(135deg,#0f1a26,#141c26 60%)}
+.st.c3{background:linear-gradient(135deg,#121a14,#141c26 60%)}
+.st.c4{background:linear-gradient(135deg,#1a1220,#141c26 60%)}
+.st.c5{background:linear-gradient(135deg,#1a1716,#141c26 60%)}
+
+/* связка с Бакси */
+.duo{display:grid;grid-template-columns:1fr auto 1fr;gap:20px;align-items:center;padding:34px;border-radius:28px;border:1px solid var(--line);background:var(--ink2)}
+.bt{padding:22px;border-radius:20px;background:var(--card);border:1px solid var(--line);text-align:center}
+.bt .b-ico{width:64px;height:64px;margin:0 auto 12px;border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:30px}
+.bt h3{font-size:20px}.bt p{color:var(--sub);margin:6px 0 0;font-size:15px}
+.wire{width:140px}.wire path{stroke-dasharray:8 8;animation:flow 1.2s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-32}}
+.joint{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:18px}
+.joint div{padding:16px 18px;border-radius:16px;background:var(--card);border:1px solid var(--line);color:var(--sub);font-size:15px}
+.joint b{display:block;color:var(--text);margin-bottom:2px}
+
+/* шаги */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.step{padding:26px;border-radius:24px;background:var(--card);border:1px solid var(--line);position:relative;overflow:hidden}
+.step .big{font-family:Unbounded,sans-serif;font-size:72px;line-height:1;color:transparent;-webkit-text-stroke:1px rgba(255,181,71,.55);position:absolute;right:16px;top:10px}
+.step h3{font-size:19px;margin:42px 0 8px}.step p{margin:0;color:var(--sub);font-size:15px}
+
+/* справка */
+.help{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:center;padding:36px;border-radius:28px;background:linear-gradient(135deg,rgba(255,181,71,.12),rgba(59,142,234,.08));border:1px solid rgba(255,181,71,.25)}
+.help h2{font-size:clamp(26px,3.4vw,38px)}.help p{color:var(--sub);margin:10px 0 0}
+.help form{display:flex;flex-wrap:wrap;gap:10px}
+.help input{flex:1;min-width:0;min-height:52px;border-radius:14px;border:1px solid #33465b;background:var(--ink);color:var(--text);padding:0 16px;font:16px Inter,sans-serif}
+.help .quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.help .quick a{padding:6px 12px;border-radius:999px;border:1px solid #33465b;font-size:14px;color:var(--sub)}
+.help .quick a:hover{border-color:var(--amber);color:var(--amber)}
+
+footer{margin-top:90px;border-top:1px solid rgba(255,255,255,.07);padding:28px 0 44px;color:var(--mut);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px}
+footer a:hover{color:var(--text)}
+
+/* просмотр картинки */
+.lb{position:fixed;inset:0;z-index:50;background:rgba(5,8,12,.94);display:none;align-items:center;justify-content:center}
+.lb.on{display:flex}
+.lb .view{max-width:min(460px,92vw);max-height:86vh;overflow:auto;border-radius:20px;border:1px solid #2a3a4d;overscroll-behavior:contain}
+.lb .view img{width:100%}
+.lb .cap{position:absolute;left:0;right:0;bottom:18px;text-align:center;color:var(--sub);font-size:15px}
+.lb button{position:absolute;width:52px;height:52px;border-radius:26px;border:1px solid #33465b;background:rgba(20,28,38,.9);color:var(--text);font-size:22px;cursor:pointer}
+.lb .x{top:16px;right:16px}.lb .prev{left:16px;top:50%}.lb .next{right:16px;top:50%}
+
+/* появление при прокрутке */
+.rv{opacity:0;transform:translateY(24px);transition:opacity .7s ease,transform .7s ease}
+.rv.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}}
+
+@media (max-width:900px){
+  .hero{grid-template-columns:1fr;gap:34px;padding-top:40px}
+  .phone{margin:0 auto}
+  .links a.hide{display:none}
+  .st{grid-template-columns:1fr;position:relative;top:auto!important;padding:24px}
+  .st .pic{height:260px}
+  .duo{grid-template-columns:1fr;text-align:center}.wire{transform:rotate(90deg);margin:0 auto}
+  .steps{grid-template-columns:1fr}
+  .help{grid-template-columns:1fr;padding:24px}
+}
+@media (max-width:560px){.links a.hide2{display:none}.help form .btn{flex:1 1 100%}.feed{height:400px}.shot{flex-basis:230px}.shot .frame{height:370px}}
+</style>
+</head>
+<body>
+<div class="grid-bg" aria-hidden="true"></div>
+
+<header class="top"><div class="wrap">
+  <a class="logo" href="/"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0a0e13" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></i>Бакси Гард</a>
+  <div class="links"><!--MENU--><a class="btn amber small hide2" href="/add">Добавить в группу</a></div>
+</div></header>
+
+<main>
+<div class="wrap hero">
+  <div>
+    <span class="tag"><b></b>Telegram-модератор</span>
+    <h1>Бакси <span>Гард</span></h1>
+    <p>Удаляет спам, проверяет новичков капчей, раздаёт роли команде и ведёт игры со списком. Настройки в личке бота, по кнопкам.</p>
+    <div class="acts"><a class="btn amber" href="/add">➕ Добавить в группу</a><a class="btn line" href="/commands">📋 Все команды</a><a class="btn line" href="/bot">Открыть бота</a></div>
+    <div class="note">Добавили, дали права админа, нажали «⚡ Быстрая настройка». Всё.</div>
+  </div>
+  <div class="phone" aria-label="Пример работы в чате">
+    <div class="ph-head"><div class="ph-av">Т</div><div><div class="ph-t">Тестовый чат</div><div class="ph-s">1 240 участников</div></div></div>
+    <div class="feed" id="feed" aria-live="off"></div>
+  </div>
+</div>
+
+<div class="ticker" aria-hidden="true"><div id="tick"></div></div>
+
+<section id="look"><div class="wrap">
+  <div class="sec-h rv">
+    <div><div class="kick">Как выглядит</div><h2>Настоящие ответы бота</h2></div>
+    <div style="display:flex;flex-direction:column;gap:12px;align-items:flex-end">
+      <p>Снято в тестовом чате, ничего не дорисовано. Нажмите на экран, чтобы открыть целиком.</p>
+      <div class="arrows"><button type="button" id="rl" aria-label="Назад">←</button><button type="button" id="rr" aria-label="Вперёд">→</button></div>
+    </div>
+  </div>
+  <div class="rail-wrap"><div class="rail" id="rail"></div></div>
+</div></section>
+
+<section id="commands"><div class="wrap">
+  <div class="sec-h rv"><div><div class="kick">Команды</div><h2>Все команды по разделам</h2></div>
+    <p>У каждой команды русская и латинская форма: «мут» и /mute. Нажмите на раздел, откроется список с пояснениями.</p></div>
+  <div class="ccs"><!--COMMANDS--></div>
+  <div class="cc-all rv"><a class="btn amber" href="/commands">📋 Открыть все команды</a></div>
+</div></section>
+
+<section id="can"><div class="wrap">
+  <div class="sec-h rv"><div><div class="kick">Что умеет</div><h2>Пять вещей, ради которых его ставят</h2></div>
+    <p>Каждый пункт включается и настраивается отдельно. Админов, роли бота и белый список автоматика не трогает.</p></div>
+  <div class="stack" id="stack"></div>
+</div></section>
+
+<section id="baxi"><div class="wrap">
+  <div class="sec-h rv"><div><div class="kick">Вместе с Бакси</div><h2>Два бота, одна команда</h2></div>
+    <p>Бакси отвечает в чате, ведёт монеты и игры. Гард модерирует. Боты связаны между собой.</p></div>
+  <div class="duo rv">
+    <div class="bt"><div class="b-ico" style="background:rgba(59,142,234,.18)">💬</div><h3>Бакси</h3><p>Общается, ведёт экономику, игры и репутацию</p></div>
+    <svg class="wire" viewBox="0 0 140 20" aria-hidden="true"><path d="M2 10 H138" stroke="#ffb547" stroke-width="2" fill="none"/></svg>
+    <div class="bt"><div class="b-ico" style="background:rgba(255,181,71,.18)">🛡</div><h3>Бакси Гард</h3><p>Защита, капча, роли, наказания, игры со списком</p></div>
+  </div>
+  <div class="joint">
+    <div class="rv"><b>Приветствие вдвоём</b>Новичка после капчи встречает Гард, следом пишет Бакси.</div>
+    <div class="rv"><b>Мут работает везде</b>Бакси не отвечает тем, у кого мут, а забаненных убирает из игр.</div>
+    <div class="rv"><b>Один ник</b>Ник за монеты Бакси виден в обоих ботах.</div>
+    <div class="rv"><b>Перенос вместе</b>Переносите чат, и оба бота переносят свои данные.</div>
+  </div>
+</div></section>
+
+<section id="start"><div class="wrap">
+  <div class="sec-h rv"><div><div class="kick">Начать</div><h2>Три шага</h2></div></div>
+  <div class="steps">
+    <div class="step rv"><span class="big">1</span><h3>Добавьте в группу</h3><p>Кнопка «Добавить в группу», бот попросит права администратора.</p></div>
+    <div class="step rv"><span class="big">2</span><h3>Быстрая настройка</h3><p>В личке бота: ⚙️ Мои чаты → ваш чат → «⚡ Быстрая настройка».</p></div>
+    <div class="step rv"><span class="big">3</span><h3>Раздайте роли</h3><p>В чате ответом на сообщение человека: «роль», выбрать кнопкой.</p></div>
+  </div>
+</div></section>
+
+<section id="help"><div class="wrap">
+  <div class="help rv">
+    <div><div class="kick">Справка</div><h2>Все команды и настройки</h2>
+      <p>Для участника и для админа: команды по-русски и латиницей, роли, перенос чата, ответы на частые вопросы.</p></div>
+    <div>
+      <form action="/help" method="get" role="search">
+        <label for="hq" style="position:absolute;left:-9999px">Найти в справке</label>
+        <input id="hq" name="q" placeholder="капча, мут, перенос…" autocomplete="off">
+        <button class="btn amber" type="submit">Найти</button>
+      </form>
+      <div class="quick"><a href="/help?q=капча">капча</a><a href="/help?q=мут">мут</a><a href="/help?q=роль">роли</a><a href="/help?q=перенос">перенос</a><a href="/help?q=ник">ник</a><a href="/help">вся справка →</a></div>
+    </div>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <span>Бакси Гард · модератор для Telegram-чатов</span>
+  <span><a href="/help">Справка</a> · <a href="/bot">Бот</a> · <a href="/support">Написать разработчику</a></span>
+</div></footer>
+
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Снимок экрана">
+  <button class="x" type="button" aria-label="Закрыть">✕</button>
+  <button class="prev" type="button" aria-label="Предыдущий">←</button>
+  <div class="view"><img id="lbimg" alt=""></div>
+  <button class="next" type="button" aria-label="Следующий">→</button>
+  <div class="cap" id="lbcap"></div>
+</div>
+
+<script>
+(function () {
+  var SHOTS = [
+    ['spam', 'Спам удаляется сам', 'ссылки новичков, стоп-слова, мошенники'],
+    ['captcha', 'Капча для новичков', 'кнопка, пример или эмодзи'],
+    ['welcome', 'Приветствие', 'свой текст, картинка, кнопки'],
+    ['games', 'Игры со списком', 'запись по хэштегу или кнопкой'],
+    ['punish', 'Муты и баны', 'с причиной и сроком'],
+    ['passport', 'Паспорт чата', 'неделя в цифрах'],
+    ['nick', 'Свой ник', 'шрифт и премиум-эмодзи'],
+    ['card', 'Карточка чата', 'все настройки в личке'],
+    ['start', 'Старт и команды', 'команды по разделам']
+  ];
+  var FEATURES = [
+    ['c1', 'Защита', 'Антиспам удаляет ссылки в первые сутки после вступления, рекламу, мошенников и недопустимую лексику. При наплыве ботов сам закрывает вход.', ['антиспам', 'стоп-слова', 'режим атаки', 'чистка служебных'], 'spam'],
+    ['c2', 'Новички', 'Капча на выбор и приветствие с картинкой и кнопками. Не прошёл проверку: удалить, запретить писать или заблокировать.', ['капча', 'приветствие', 'фраза Бакси'], 'captcha'],
+    ['c3', 'Команда', 'Админ, модератор, младший модератор, ведущий игр: у каждой роли свои права. Назначается ответом «роль».', ['роли', 'белый список', 'журнал', 'заместитель владельца'], 'punish'],
+    ['c4', 'Игры', 'Список на игру закрепляется сам. ФК, топы, рандом, запись по хэштегу или кнопкой.', ['рулетка', 'ФК', 'топ', 'рандом'], 'games'],
+    ['c5', 'Профиль и ник', 'Ник со шрифтом и премиум-эмодзи за монеты Бакси, стикер профиля, активность в чате.', ['ник', 'стикер', 'активность'], 'nick']
+  ];
+  var CMDS = ['мут 2h флуд', 'бан', 'кик', 'варн', 'роль', 'капча кнопка', '+приветствие', '+топ', 'фк 30', 'рандом 36', 'закрыть', '+тр слово', 'удалить', 'закреп', 'профиль', 'стата', 'инфо', 'игра', 'победитель'];
+
+  // бегущая строка: два одинаковых куска, чтобы шла без шва
+  var t = CMDS.map(function (c) { return '<span><em>›</em> ' + c + '</span>'; }).join('');
+  document.getElementById('tick').innerHTML = t + t;
+
+  // галерея
+  var rail = document.getElementById('rail');
+  SHOTS.forEach(function (s, i) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'shot rv';
+    b.innerHTML = '<div class="frame"><img loading="lazy" src="/img/' + s[0] + '-s.webp" alt="' + s[1] + '"></div><b>' + s[1] + '</b><small>' + s[2] + '</small>';
+    b.addEventListener('click', function () { if (!dragged) open(i); });
+    rail.appendChild(b);
+  });
+  function step(dir) { rail.scrollBy({left: dir * (rail.clientWidth * 0.8), behavior: 'smooth'}); }
+  document.getElementById('rl').onclick = function () { step(-1); };
+  document.getElementById('rr').onclick = function () { step(1); };
+  // перетаскивание мышью
+  var down = false, sx = 0, sl = 0, dragged = false;
+  rail.addEventListener('mousedown', function (e) { down = true; dragged = false; sx = e.pageX; sl = rail.scrollLeft; });
+  window.addEventListener('mouseup', function () { down = false; setTimeout(function () { dragged = false; }, 0); });
+  rail.addEventListener('mousemove', function (e) {
+    if (!down) return;
+    var dx = e.pageX - sx; if (Math.abs(dx) > 5) dragged = true;
+    rail.scrollLeft = sl - dx;
+  });
+
+  // стопка карточек
+  var stack = document.getElementById('stack');
+  FEATURES.forEach(function (f, i) {
+    var el = document.createElement('article');
+    el.className = 'st ' + f[0];
+    el.innerHTML = '<div><div class="num">0' + (i + 1) + ' / 05</div><h3>' + f[1] + '</h3><p>' + f[2] + '</p><ul>' +
+      f[3].map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>' +
+      '<div class="pic" role="button" tabindex="0" aria-label="Открыть снимок"><img loading="lazy" src="/img/' + f[4] + '.webp" alt=""></div>';
+    var idx = SHOTS.findIndex(function (s) { return s[0] === f[4]; });
+    var pic = el.querySelector('.pic');
+    pic.addEventListener('click', function () { open(idx); });
+    pic.addEventListener('keydown', function (e) { if (e.key === 'Enter') open(idx); });
+    stack.appendChild(el);
+  });
+
+  // просмотр
+  var lb = document.getElementById('lb'), img = document.getElementById('lbimg'), cap = document.getElementById('lbcap'), cur = 0, tx = 0;
+  function show() { img.src = '/img/' + SHOTS[cur][0] + '.webp'; img.alt = SHOTS[cur][1]; cap.textContent = SHOTS[cur][1] + ' · ' + (cur + 1) + ' из ' + SHOTS.length; lb.querySelector('.view').scrollTop = 0; }
+  function open(i) { cur = i; show(); lb.classList.add('on'); document.body.style.overflow = 'hidden'; lb.querySelector('.x').focus(); }
+  function close() { lb.classList.remove('on'); document.body.style.overflow = ''; }
+  function go(d) { cur = (cur + d + SHOTS.length) % SHOTS.length; show(); }
+  lb.querySelector('.x').onclick = close;
+  lb.querySelector('.prev').onclick = function () { go(-1); };
+  lb.querySelector('.next').onclick = function () { go(1); };
+  lb.addEventListener('click', function (e) { if (e.target === lb) close(); });
+  document.addEventListener('keydown', function (e) {
+    if (!lb.classList.contains('on')) return;
+    if (e.key === 'Escape') close(); if (e.key === 'ArrowLeft') go(-1); if (e.key === 'ArrowRight') go(1);
+  });
+  lb.addEventListener('touchstart', function (e) { tx = e.touches[0].clientX; }, {passive: true});
+  lb.addEventListener('touchend', function (e) { var dx = e.changedTouches[0].clientX - tx; if (Math.abs(dx) > 60) go(dx < 0 ? 1 : -1); });
+
+  // появление при прокрутке
+  var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, {threshold: .12});
+  document.querySelectorAll('.rv').forEach(function (el) { io.observe(el); });
+
+  // живой чат на первом экране
+  var feed = document.getElementById('feed');
+  var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var SCRIPT = [
+    ['m', 'u1', 'Аня', 'Всем привет! Сегодня рулетка в 20:00 🎰'],
+    ['m', 'u2', 'Олег', 'Я в деле'],
+    ['spam', 'u3', 'Новичок', 'Заработок от 500$ в день, пиши: <span class="lnk">t.me/easy_money</span>'],
+    ['hit'],
+    ['gone'],
+    ['m', 'bot', 'Бакси Гард', '⚠️ Пользователь Новичок получил предупреждение.<br>Причина: ссылка в первые сутки после вступления'],
+    ['svc', 'Коля вступил в группу'],
+    ['m', 'bot', 'Бакси Гард', '🛡 Коля, подтвердите, пожалуйста, что вы не бот.<div class="kb"><span>✅ Я не бот</span></div>'],
+    ['ok'],
+    ['m', 'bot', 'Бакси Гард', '👋 Коля, добро пожаловать! Правила в закрепе.'],
+    ['m', 'u1', 'Аня', 'мут 1h флуд'],
+    ['m', 'bot', 'Бакси Гард', '🔇 Олегу выдано ограничение на 1 час.<br>Причина: флуд']
+  ];
+  var lastSpam = null, lastCaptcha = null;
+  function add(s) {
+    if (s[0] === 'hit') { if (lastSpam) lastSpam.classList.add('hit'); return; }
+    if (s[0] === 'gone') { if (lastSpam) { lastSpam.classList.add('gone'); var x = lastSpam; setTimeout(function () { x.remove(); }, 600); } return; }
+    if (s[0] === 'ok') { if (lastCaptcha) { var k = lastCaptcha.querySelector('.kb span'); k.classList.add('ok'); k.textContent = '✅ Коля прошёл проверку'; } return; }
+    var el = document.createElement('div');
+    if (s[0] === 'svc') { el.className = 'svc'; el.textContent = s[1]; }
+    else { el.className = 'm ' + s[1] + (s[0] === 'spam' ? ' spam' : ''); el.innerHTML = '<div class="n">' + s[2] + '</div>' + s[3]; }
+    if (s[0] === 'spam') lastSpam = el;
+    if (s[3] && s[3].indexOf('kb') !== -1) lastCaptcha = el;
+    feed.appendChild(el);
+    while (feed.children.length > 7) feed.removeChild(feed.firstChild);
+  }
+  if (still) { SCRIPT.forEach(function (s) { if (s[0] !== 'hit' && s[0] !== 'gone') add(s); }); return; }
+  var i = 0;
+  (function loop() {
+    if (i >= SCRIPT.length) { i = 0; setTimeout(function () { feed.innerHTML = ''; loop(); }, 2600); return; }
+    add(SCRIPT[i++]);
+    setTimeout(loop, 1300);
+  })();
+})();
+</script>
+</body>
+</html>
