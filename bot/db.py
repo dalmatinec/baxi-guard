@@ -455,9 +455,7 @@ async def connect() -> None:
     await _db.execute("PRAGMA journal_mode=WAL")
     await _db.execute("PRAGMA synchronous=NORMAL")
     await _db.execute("PRAGMA busy_timeout=5000")    # занято (бэкап): ждём до 5 сек, а не падаем
-    await _db.execute("PRAGMA cache_size=-20000")    # кэш страниц до 20 МБ из 500 МБ лимита, растёт по мере надобности
     await _db.execute("PRAGMA temp_store=MEMORY")    # временные таблицы сортировок в памяти
-    await _db.execute("PRAGMA mmap_size=67108864")   # читать базу через память, до 64 МБ (система сама отдаёт её назад)
     await _db.executescript(SCHEMA)
     await _migrate()
     # таблицы новых фишек: каждая создаёт свои в своей папке
