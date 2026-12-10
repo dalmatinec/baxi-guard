@@ -16,6 +16,7 @@ from bot.lobby.texts import (BTN_AGAIN, BTN_END, BTN_JOIN, BTN_LEAVE, BTN_RANDOM
                              render)
 from bot.middlewares import GROUPS
 from bot.moderation import actions, rights, targets
+from bot.moderation import help as admin_help
 from bot.moderation import logic as mlogic
 from bot.moderation import store as mod_store
 from bot.services.out import say
@@ -197,9 +198,10 @@ async def menu(message: Message, bot: Bot) -> None:
     game = await store.get(chat_id)
     if game is None:
         kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=BTN_ROUL, callback_data="lg:roul"),
-                                                    InlineKeyboardButton(text=BTN_SHOOT, callback_data="lg:shoot")]])
+                                                    InlineKeyboardButton(text=BTN_SHOOT, callback_data="lg:shoot")],
+                                                   [admin_help.BUTTON]])
         return await say(bot, chat_id, await render("lb_menu"), reply_to=message, markup=kb)
-    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=BTN_END, callback_data="lg:end")]])
+    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=BTN_END, callback_data="lg:end")], [admin_help.BUTTON]])
     await say(bot, chat_id, await render("lb_menu_busy", игра=GAME_NAMES[game.kind], этап=STAGE.get(game.status, ""),
                                          **_counts(game)), reply_to=message, markup=kb)
 
@@ -251,7 +253,7 @@ async def on_menu(cb: CallbackQuery, bot: Bot) -> None:
         return await cb.answer(await render("lb_busy", игра=GAME_NAMES[busy.kind]), show_alert=True)
     await cb.answer()
     try:
-        await msg.edit_reply_markup(reply_markup=None)
+        await msg.edit_reply_markup(reply_markup=InlineKeyboardMarkup(inline_keyboard=[[admin_help.BUTTON]]))
     except Exception:
         pass
     if what == "end":

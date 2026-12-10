@@ -29,9 +29,11 @@ def setup() -> Router:
     from bot.moderation.admin import router as moderation_admin                # 👮 /admin → Модерация
     from bot.moderation.autoprotect.handlers import router as autoprotect      # 🛡 автозащита
     from bot.moderation.handlers import router as moderation                   # 👮 команды в чате
+    from bot.moderation.help import router as moderation_help                  # 📖 команды админов по разделам
     from bot.moderation.settings import router as moderation_settings          # 👮 /settings → Модерация
     full = not config.LITE   # облегчённая версия «для актива»: без денег, игр и гороскопа
-    routers = [moderation_admin, moderation_settings, admin.router, autoprotect, members.router, moderation, lobby, fc,
+    routers = [moderation_admin, moderation_settings, admin.router, autoprotect, members.router, moderation,
+               moderation_help, lobby, fc,
                owner_chat.router, voicetext.router,
                economy.router if full else None, weather.router if full else None, horo.router if full else None,
                commands.router, rand.router if full else None,

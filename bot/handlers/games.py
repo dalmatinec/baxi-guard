@@ -165,6 +165,7 @@ SECTION_BUTTONS = {
     "tops": [("🏆 Топы", "gm:tops"), ("📊 Итоги", "gm:results")],
     "fun": [("🔮 Предсказание", "gm:predict")],
     "info": [("🌤 Погода", "gm:weather"), ("💱 Курсы", "gm:rates")],
+    "admin": [("📖 Команды админов", "mh:menu")],
 }
 
 
