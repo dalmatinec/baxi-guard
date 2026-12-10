@@ -15,9 +15,8 @@ def test_words_and_slash():
     assert logic.parse_command("пред").action == "warn"
     assert logic.parse_command("/unwarn").action == "unwarn"
     assert logic.parse_command("/ping").action == "ping"
-    assert logic.parse_command("айди").action == "id"
-    assert logic.parse_command("пинг").action == "ping"
-    assert logic.parse_command("чат") is None   # /chat только слэшем
+    assert logic.parse_command("айди") is None   # у /id, /ping, /chat нет русских слов
+    assert logic.parse_command("пинг") is None
 
 
 def test_not_commands():
