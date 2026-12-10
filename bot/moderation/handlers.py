@@ -336,7 +336,7 @@ async def on_undo(cb: CallbackQuery, bot: Bot) -> None:
         return await cb.answer()
     chat_id = msg.chat.id
     if not await rights.user_can(bot, chat_id, cb.from_user.id, RESTRICT):
-        return await cb.answer(await _custom("mod_only_admins") or texts.TEXTS["mod_only_admins"][2])
+        return await cb.answer(await _custom("mod_only_admins") or texts.TEXTS["mod_only_admins"][2], show_alert=True)
     _, kind, value = (cb.data.split(":") + ["", ""])[:3]
     if not value.lstrip("-").isdigit():
         return await cb.answer()

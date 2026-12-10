@@ -33,7 +33,7 @@ SLASH: dict[str, str] = {
     "dolg": "dolg", "deldolg": "deldolg", "dolgs": "dolgs",
     "addtop": "addtop", "deltop": "deltop", "tops": "tops",
     "roul": "roul", "shoot": "shoot", "close": "close", "rand": "rand", "fc": "fc",
-    "games": "games", "endgame": "endgame", "vtop": "vtop",
+    "games": "games", "stopgame": "endgame", "vtop": "vtop",
 }
 # где после команды пишется свой текст: причина, слово триггера, что за долг, число рандома, «тихо», «off».
 # У остальных лишний текст после слова значит обычную болтовню: «дел по горло» ничего не удаляет

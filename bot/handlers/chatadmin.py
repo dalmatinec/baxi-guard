@@ -180,10 +180,10 @@ async def card(target, chat_id: int, viewer: int = 0) -> None:
         [("🎲 Фишки", f"mc:s:{cid}:fx"), ("🛡 Правила", f"mc:s:{cid}:rules")],
         [("👮 Модерация", f"mm:o:{cid}"), ("📝 Триггеры", f"mc:s:{cid}:trig")],
         [("🎮 Игры", f"mm:g:{cid}"), ("📣 Зазывала", f"mc:s:{cid}:call")],
-        [("📊 Статистика", f"mc:s:{cid}:stats"), ("🧰 Перенос и экспорт", f"mc:s:{cid}:tools")],
-        [("💳 Подключить платную" if c["free"] or c["trial"] else "💳 Продлить аренду", f"rt:{cid}", "success"),
-         ("🆘 Поддержка", f"mc:sup:{cid}")],
-        [("👀 Пробный ответ", f"mc:try:{cid}"), ("🧹 Стереть память", f"mc:w:{cid}")],
+        [("📊 Статистика", f"mc:s:{cid}:stats"),
+         ("💳 Подключить платную" if c["free"] or c["trial"] else "💳 Продлить аренду", f"rt:{cid}", "success")],
+        [("👀 Пробный ответ", f"mc:try:{cid}"), ("🆘 Поддержка", f"mc:sup:{cid}")],
+        [("🧹 Стереть память", f"mc:w:{cid}"), ("🧰 Перенос и экспорт", f"mc:s:{cid}:tools")],
         [("⬅️ Мои чаты", "mc:list")] + ([("👑 В админку", f"ch:o:{cid}")] if viewer in config.OWNER_IDS else []),
     ]
     await _show(target, "\n".join(lines), _kb(rows))

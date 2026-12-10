@@ -77,8 +77,9 @@ async def open_game(message: Message, bot: Bot, kind: str) -> None:
     chat_id = message.chat.id
     if not (await mod_store.settings(chat_id))[SETTING[kind]]:
         return await _temp(bot, message, await render("lb_off"))
-    if await store.get(chat_id):
-        return await _temp(bot, message, await render("lb_busy"))
+    busy = await store.get(chat_id)
+    if busy:
+        return await _temp(bot, message, await render("lb_busy", игра=GAME_NAMES[busy.kind]))
     game = logic.Game(kind)
     sent = await say(bot, chat_id, await list_html(chat_id, game), markup=_keyboard())
     game.msg_id = sent.message_id
@@ -215,7 +216,7 @@ async def _end(bot: Bot, chat_id: int) -> bool:
 
 
 async def end_game(message: Message, bot: Bot) -> None:
-    """стоп игра (/endgame): завершить любую игру на любом этапе, всё сбрасывается."""
+    """стоп игра (/stopgame): завершить любую игру на любом этапе, всё сбрасывается."""
     if not await _end(bot, message.chat.id):
         await _temp(bot, message, await render("lb_no_game"))
 
@@ -243,8 +244,11 @@ async def on_menu(cb: CallbackQuery, bot: Bot) -> None:
     if msg is None:
         return await cb.answer()
     if not await rights.user_can(bot, msg.chat.id, cb.from_user.id, None):
-        return await cb.answer("Только для администраторов")
+        return await cb.answer("Только для администраторов", show_alert=True)
     what = cb.data[3:]
+    busy = await store.get(msg.chat.id)
+    if busy and what in logic.KINDS:   # пока выбор висел, кто-то уже запустил игру
+        return await cb.answer(await render("lb_busy", игра=GAME_NAMES[busy.kind]), show_alert=True)
     await cb.answer()
     try:
         await msg.edit_reply_markup(reply_markup=None)
@@ -316,14 +320,14 @@ async def on_button(cb: CallbackQuery, bot: Bot) -> None:
     game = await store.get(chat_id)
     kind = cb.data[3:]
     if game is None:
-        return await cb.answer("Игра уже закончилась")
+        return await cb.answer("Игра уже закончилась", show_alert=True)
     u = cb.from_user
     if kind == "r":
         shooter = game.entry(game.turn) if game.status == "run" and game.turn else None
         if shooter is None:
             return await cb.answer()
         if shooter.user_id != u.id:
-            return await cb.answer(await render("lb_not_turn", кто=shooter.name))
+            return await cb.answer(await render("lb_not_turn", кто=shooter.name), show_alert=True)
         target = game.random_target(u.id)
         await cb.answer()
         try:
@@ -334,15 +338,16 @@ async def on_button(cb: CallbackQuery, bot: Bot) -> None:
             await _shoot(bot, chat_id, game, target, at_random=True)
         return
     if game.status != "open" or msg.message_id != game.msg_id:
-        return await cb.answer("Запись уже закрыта")
+        return await cb.answer("Запись уже закрыта", show_alert=True)
     if kind == "l":
         if game.leave(u.id):
             await store.save(chat_id, game)
             await _refresh(bot, chat_id, game)
         return await cb.answer(await render("lb_left"))
     if kind == "j" and game.count_of(u.id):
-        return await cb.answer("Ты уже в списке")
+        return await cb.answer("Ты уже в списке", show_alert=True)
     result, _ = await _join(bot, chat_id, game, u)
     if result == "ok":
         return await cb.answer("Записал ✅")
-    await cb.answer(await render("lb_top_only" if result == "top_only" else "lb_max"))
+    # окном по центру экрана: строку вверху легко не заметить
+    await cb.answer(await render("lb_top_only" if result == "top_only" else "lb_max"), show_alert=True)
