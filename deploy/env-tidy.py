@@ -11,6 +11,7 @@ SECTIONS = [
     ("🤖 Telegram", [
         ("BOT_TOKEN", "токен бота от @BotFather"),
         ("OWNER_IDS", "Telegram ID владельцев через запятую (@userinfobot)"),
+        ("STORAGE_CHAT_ID", "закрытый канал для копий постов-триггеров, бот в нём админ, -100... Пусто: из чата"),
     ]),
     ("👑 Создатель", [
         ("CREATOR", "1: бот хвалит создателя и защищает его, 0: выключено"),
@@ -103,7 +104,11 @@ def parse(text: str) -> dict[str, str]:
     return values
 
 
+ALWAYS = {"STORAGE_CHAT_ID": ""}   # строки, которые появляются в .env, даже если их ещё нет
+
+
 def build(values: dict[str, str]) -> str:
+    values = {**ALWAYS, **values}
     out, used = [], set()
     for title, keys in SECTIONS:
         present = [(k, note) for k, note in keys if k in values]

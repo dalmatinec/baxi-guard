@@ -33,7 +33,8 @@ async def save(message: Message, bot: Bot, word_text: str) -> None:
     if not word:
         return await _error(bot, message, "trig_need_word")
     existing = await db.list_triggers(chat_id)
-    if len(existing) >= MAX_TRIGGERS and word not in {triggers.norm(t["word"]) for t in existing}:
+    old = next((t for t in existing if triggers.norm(t["word"]) == word), None)
+    if len(existing) >= MAX_TRIGGERS and old is None:
         return await _error(bot, message, "trig_full", макс=MAX_TRIGGERS)
     if rt.forward_origin is not None:
         source = f"{chat_id}:{rt.message_id}"
@@ -46,6 +47,8 @@ async def save(message: Message, bot: Bot, word_text: str) -> None:
         kind, file_id, html = "forward", source, ""
     else:
         kind, file_id, html = triggers.extract(rt)
+    if old is not None:
+        await triggers.drop_source(bot, old)   # замена: старую копию из канала убираем
     await db.add_trigger(chat_id, word, kind, file_id, (html or "")[:3500])
     triggers.forget(chat_id)
     await say(bot, chat_id, await render("trig_saved", слово=esc(word), вид=KINDS.get(kind, "текст")),
@@ -58,6 +61,7 @@ async def delete(message: Message, bot: Bot, word_text: str) -> None:
         return await _error(bot, message, "trig_need_word")
     for t in await db.list_triggers(message.chat.id):
         if triggers.norm(t["word"]) == word:
+            await triggers.drop_source(bot, t)
             await db.delete_trigger(t["id"])
             triggers.forget(message.chat.id)
             return await say(bot, message.chat.id, await render("trig_deleted", слово=esc(word)), reply_to=message)

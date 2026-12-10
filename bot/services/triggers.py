@@ -57,6 +57,25 @@ async def send(bot: Bot, chat_id: int, trig, reply_to: Message | None = None) ->
         await say(bot, chat_id, html, reply_to=reply_to)
 
 
+async def drop_source(bot: Bot, trig) -> None:
+    """Триггер удалили или заменили: его копию в служебном канале тоже удаляем, чтобы старые посты не копились
+    и потом не всплыли. Если на ту же копию ссылается триггер другого чата (после переноса), не трогаем."""
+    from bot import config
+    if trig is None or trig["media_kind"] != "forward" or not config.STORAGE_CHAT_ID:
+        return
+    src_chat, src_msg = (int(x) for x in trig["file_id"].split(":"))
+    if src_chat != config.STORAGE_CHAT_ID:
+        return
+    async with db.conn().execute("SELECT COUNT(*) FROM triggers WHERE file_id = ? AND id != ?",
+                                 (trig["file_id"], trig["id"])) as cur:
+        if (await cur.fetchone())[0]:
+            return
+    try:
+        await bot.delete_message(src_chat, src_msg)
+    except Exception:
+        pass
+
+
 def extract(message: Message) -> tuple[str, str, str]:
     """(вид, file_id, текст HTML) из сообщения админа. Голосовые, файлы и прочее: вид copy (копия сообщения)."""
     html = message.html_text if (message.text or message.caption) else ""

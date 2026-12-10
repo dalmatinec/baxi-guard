@@ -644,6 +644,8 @@ async def on_trig_reply(message: Message, bot: Bot, state: FSMContext) -> None:
     kind, file_id, html = triggers.extract(message)
     if not kind and not html:
         return await message.answer("Пришли текст, фото, видео, гифку или стикер.")
+    old = next((t for t in await db.list_triggers(cid) if t["word"] == data["word"]), None)
+    await triggers.drop_source(bot, old)   # заменили пересылку: старую копию из служебного канала убираем
     await db.add_trigger(cid, data["word"], kind, file_id, html[:3500])
     triggers.forget(cid)
     await state.clear()
@@ -660,6 +662,7 @@ async def cb_trig_item(cb: CallbackQuery, bot: Bot) -> None:
         return await cb.answer()
     cid = trig["chat_id"]
     if op == "tx":
+        await triggers.drop_source(bot, trig)
         await db.delete_trigger(tid)
         triggers.forget(cid)
         return await section(cb, cid, "trig")
