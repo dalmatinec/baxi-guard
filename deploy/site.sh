@@ -4,6 +4,7 @@
 #   bash /opt/baxi-guard/deploy/site.sh satpaev.ceo [юзернейм_бота_Store] [юзернейм_канала]
 # Юзернеймы запоминаются в /opt/baxi-guard/site.env, второй раз можно не писать.
 set -euo pipefail
+echo "В baxi-guard сайт не ставится: /var/www/site и Caddy принадлежат живому Бакси (/opt/linkhub)."; exit 1
 DOMAIN="${1:-satpaev.ceo}"
 CONF=/opt/baxi-guard/site.env
 [ -f "$CONF" ] && . "$CONF"

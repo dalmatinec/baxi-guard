@@ -29,6 +29,8 @@ Telegram-бот **Бакси** (@baksi_robot) для групповых чато
   cd /opt/baxi-guard && git pull && bash deploy/update.sh
   ```
   `update.sh` ставит зависимости из requirements.txt и перезапускает сервис.
+- Сайт (`/var/www/site`, Caddy) принадлежит живому Бакси: `update.sh` в baxi-guard его не трогает, `site.sh` здесь
+  отключён. Правки `site/` уйдут на живой сайт только при переносе в основной Бакси.
 - Порядок в .env: `python3 deploy/env-tidy.py` (раскладывает по разделам, копию старого кладёт рядом).
 - Диагностика поиска: `.venv/bin/python deploy/search-check.py`. Логи: `journalctl -u baxi-guard -n 50 --no-pager`.
 

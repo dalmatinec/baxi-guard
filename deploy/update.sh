@@ -15,10 +15,8 @@ systemctl restart baxi-guard
 for unit in $(systemctl list-units --type=service --state=running --no-legend 'baxi-guard@*' | awk '{print $1}'); do
     systemctl restart "$unit"
 done
-# если сайт уже настроен (deploy/site.sh), обновляем и его файлы
-if [ -d /var/www/site ]; then
-    cp -r /opt/baxi-guard/site/. /var/www/site/
-fi
+# сайт НЕ обновляем: /var/www/site это живой сайт Бакси (/opt/linkhub). Файлы сайта из baxi-guard попадут туда,
+# только когда код модерации перенесут в основной Бакси
 # защита: сторож, лимиты логов, автозапуск (повторный запуск безопасен)
 bash /opt/baxi-guard/deploy/harden.sh --quiet || echo "harden.sh: не всё получилось, запусти его отдельно"
 sleep 2
