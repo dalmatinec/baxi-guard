@@ -94,7 +94,7 @@ def _defaults() -> dict[str, dict]:
     if config.SITE_URL:
         start_buttons.append(btn("🌐 Сайт и команды", f"url:{config.SITE_URL}/baxi", 2))
     start_buttons.append(btn("💬 Поддержка", "act:support", 3))
-    start_buttons.append(btn("👮 Команды админов", "mh:menu", 3))   # справка: bot/moderation/help.py
+    start_buttons.append(btn("👮 Команды админов", "mh:menu:dm", 3))   # справка: bot/moderation/help.py
     return {
         "start": {
             "text": "👋 <b>Привет, {name}!</b>\n\n"

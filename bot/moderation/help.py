@@ -60,14 +60,35 @@ SECTIONS = {
 MENU = "📖 <b>Команды админов</b>\n\nКаждая команда работает и по-русски, и через слэш. Выбери раздел."
 
 
-def menu_kb() -> InlineKeyboardMarkup:
+# откуда открыли справку, туда и «Назад»: bx: /baksi в чате, dm: главное меню лички
+BACK = {"bx": ("⬅️ Разделы", "bx:home"), "dm": ("⬅️ В меню", "sc:start")}
+
+
+def menu_kb(ctx: str = "") -> InlineKeyboardMarkup:
     keys = list(SECTIONS)
-    rows = [[InlineKeyboardButton(text=SECTIONS[k][0], callback_data=f"mh:{k}") for k in keys[i:i + 2]]
+    rows = [[InlineKeyboardButton(text=SECTIONS[k][0], callback_data=f"mh:{k}:{ctx}") for k in keys[i:i + 2]]
             for i in range(0, len(keys), 2)]
+    if ctx in BACK:
+        rows.append([InlineKeyboardButton(text=BACK[ctx][0], callback_data=BACK[ctx][1])])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-BUTTON = InlineKeyboardButton(text="📖 Команды админов", callback_data="mh:menu")
+def screen(key: str, ctx: str = "") -> tuple[str, InlineKeyboardMarkup]:
+    if key in SECTIONS:
+        back = InlineKeyboardButton(text="⬅️ Назад", callback_data=f"mh:menu:{ctx}")
+        return SECTIONS[key][1], InlineKeyboardMarkup(inline_keyboard=[[back]])
+    return MENU, menu_kb(ctx)
+
+
+async def edit_in_place(msg, text: str, markup: InlineKeyboardMarkup) -> None:
+    """Всегда правим то же сообщение, новых не шлём. У сообщения с картинкой меняем подпись."""
+    try:
+        if msg.photo or msg.video or msg.animation:
+            await msg.edit_caption(caption=text, parse_mode="HTML", reply_markup=markup)
+        else:
+            await msg.edit_text(text, parse_mode="HTML", reply_markup=markup)
+    except Exception:
+        pass
 
 
 @router.callback_query(F.data.startswith("mh:"))
@@ -77,15 +98,8 @@ async def on_help(cb: CallbackQuery, bot: Bot) -> None:
         return await cb.answer()
     if msg.chat.type != "private" and not await rights.user_can(bot, msg.chat.id, cb.from_user.id, None):
         return await cb.answer("Только для администраторов", show_alert=True)
-    key = cb.data[3:]
+    parts = cb.data.split(":")
+    key, ctx = parts[1], (parts[2] if len(parts) > 2 else "")
     await cb.answer()
-    if key in SECTIONS:
-        text = SECTIONS[key][1]
-        markup = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="⬅️ Разделы", callback_data="mh:menu")]])
-    else:
-        text, markup = MENU, menu_kb()
-    try:
-        await msg.edit_text(text, parse_mode="HTML", reply_markup=markup)
-    except Exception as exc:
-        if "not modified" not in str(exc):
-            await msg.answer(text, parse_mode="HTML", reply_markup=markup)
+    text, markup = screen(key, ctx)
+    await edit_in_place(msg, text, markup)

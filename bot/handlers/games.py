@@ -165,22 +165,27 @@ SECTION_BUTTONS = {
     "tops": [("🏆 Топы", "gm:tops"), ("📊 Итоги", "gm:results")],
     "fun": [("🔮 Предсказание", "gm:predict")],
     "info": [("🌤 Погода", "gm:weather"), ("💱 Курсы", "gm:rates")],
-    "admin": [("📖 Команды админов", "mh:menu")],
 }
 
 
 @router.callback_query(F.data.startswith("bx:"))
-async def on_menu_button(cb: CallbackQuery) -> None:
+async def on_menu_button(cb: CallbackQuery, bot: Bot) -> None:
     """Разделы /baksi: сообщение меняется на месте, «⬅️ Разделы» возвращает к списку."""
     key = cb.data[3:]
-    await cb.answer()
-    if key == "home" or key not in games.SECTIONS:
+    if key == "admin":   # 👮 Админам: сразу разделы команд, без лишнего шага (bot/moderation/help.py)
+        from bot.moderation import help as admin_help
+        if cb.message.chat.type != "private" and not await admin_help.rights.user_can(
+                bot, cb.message.chat.id, cb.from_user.id, None):
+            return await cb.answer("Только для администраторов", show_alert=True)
+        text, markup = admin_help.screen("menu", "bx")
+    elif key == "home" or key not in games.SECTIONS:
         text, markup = games.MENU, menu_kb()
     else:
         extra = SECTION_BUTTONS.get(key, [])
         rows = [[InlineKeyboardButton(text=t, callback_data=d) for t, d in extra]] if extra else []
         rows.append([InlineKeyboardButton(text="⬅️ Разделы", callback_data="bx:home")])
         text, markup = games.SECTIONS[key][1], InlineKeyboardMarkup(inline_keyboard=rows)
+    await cb.answer()
     try:
         await cb.message.edit_text(text, parse_mode="HTML", reply_markup=markup)
     except Exception:
