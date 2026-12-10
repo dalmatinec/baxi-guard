@@ -186,7 +186,7 @@ async def _shoot(bot: Bot, chat_id: int, game: logic.Game, target: logic.Entry, 
     await _maybe_win(bot, chat_id, game)
 
 
-# ---------- /games, завершение игры, V-топ ----------
+# ---------- /games, завершение игры, временный топ ----------
 
 STAGE = {"open": "запись открыта", "run": "идёт игра"}
 
@@ -210,7 +210,7 @@ async def _end(bot: Bot, chat_id: int) -> bool:
         return False
     game.status = "done"
     await _refresh(bot, chat_id, game)   # кнопки записи у списка убираем
-    await store.finish(chat_id)          # вместе с игрой уходят список, ход и V-топы
+    await store.finish(chat_id)          # вместе с игрой уходят список, ход и временные топы
     await say(bot, chat_id, await render("lb_ended"))
     return True
 
@@ -263,7 +263,7 @@ async def on_menu(cb: CallbackQuery, bot: Bot) -> None:
 # ---------- запись через @, номер цели ----------
 
 async def _join(bot: Bot, chat_id: int, game: logic.Game, u) -> tuple[str, list[int]]:
-    two = u.id in game.vtops or u.id in await tops.ids(chat_id)   # топ навсегда или V-топ на эту игру
+    two = u.id in game.vtops or u.id in await tops.ids(chat_id)   # топ навсегда или временный топ на эту игру
     result, nums = game.join(u.id, _name(u), two)
     if result == "ok":
         await store.save(chat_id, game)
