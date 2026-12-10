@@ -73,6 +73,15 @@ Telegram-бот **Бакси** (@baksi_robot) для групповых чато
 - `bot/services/tips.py` подсказки «Бакси умеет ...» в чатах (админка: Реклама → 💡 Подсказки).
 - Экономика и игры: `bot/economy/`, `bot/handlers/economy/`, `bot/games.py`, `bot/handlers/games.py`.
 - Флаги версии: `config.LITE` (Нелли), `config.FEMALE`, `config.HELP_CMD` (`baksi`/`nelly`).
+- Новые фишки (по `docs/MODERATION_SPEC.md`), каждая в своей папке, в начале `__init__.py` написано, что где:
+  - `bot/moderation/` команды модерации и общий разбор всех новых команд (`logic.py` слова и слэш, `handlers.py`
+    раздача по фишкам), `texts.py` тексты и `registry()` всех текстов для /admin, `settings.py` экраны /settings
+    (👮 Модерация, 🎮 Игры), `admin.py` экран /admin → 👮 Модерация, `transfer.py` перенос чата.
+  - `bot/moderation/autoprotect/` пересылки, антиспам, стоп-слова, антифлуд, служебные, режим атаки.
+  - `bot/triggers/` триггеры в чате (+тр, -тр, тр); отправка в `bot/services/triggers.py`.
+  - `bot/debts/` должники, `bot/tops/` статус Топ, `bot/lobby/` рулетка и перестрелка, `bot/fc/` счётчик ФК.
+  - Таблицы новых фишек создаёт `init()` в их `store.py` (зовётся из `db.connect`). Настройки модерации чата:
+    `mod_settings` JSON, значения по умолчанию в `bot/moderation/store.DEFAULTS`.
 
 ## Фишки последних обновлений
 - 📰 Новости: «новости» или /news, 5 рубрик (Казахстан, политика, мир, спорт, сменная), выпуск утром и вечером,

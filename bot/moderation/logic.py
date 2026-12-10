@@ -7,12 +7,17 @@ from datetime import datetime, timedelta
 
 # слово по-русски → действие. Двухсловные проверяются первыми
 WORDS: dict[str, str] = {
-    "снять пред": "unwarn",
+    "снять пред": "unwarn", "стоп запись": "close",
     "мут": "mute", "размут": "unmute",
     "пред": "warn", "варн": "warn", "преды": "warns",
     "бан": "ban", "разбан": "unban",
     "кик": "kick", "дел": "del",
     "пин": "pin", "анпин": "unpin",
+    "+тр": "tr", "-тр": "deltr", "тр": "trs", "триггеры": "trs",
+    "+пересылка": "fwd", "-пересылка": "unfwd", "пересылки": "fwds",
+    "+долг": "dolg", "-долг": "deldolg", "долги": "dolgs",
+    "+топ": "addtop", "-топ": "deltop", "топы": "tops",
+    "рулетка": "roul", "перестрелка": "shoot", "рандом": "rand",
 }
 # короткая английская команда через слэш → действие
 SLASH: dict[str, str] = {
@@ -21,12 +26,20 @@ SLASH: dict[str, str] = {
     "ban": "ban", "unban": "unban", "kick": "kick", "del": "del",
     "pin": "pin", "unpin": "unpin",
     "id": "id", "chat": "chat", "ping": "ping",
+    "wl": "wl", "unwl": "unwl", "wls": "wls", "attack": "attack",
+    "fwd": "fwd", "unfwd": "unfwd", "fwds": "fwds",
+    "tr": "tr", "deltr": "deltr", "trs": "trs",
+    "dolg": "dolg", "deldolg": "deldolg", "dolgs": "dolgs",
+    "addtop": "addtop", "deltop": "deltop", "tops": "tops",
+    "roul": "roul", "shoot": "shoot", "close": "close", "rand": "rand", "fc": "fc",
 }
-# где после слова можно писать срок и причину. У остальных слов лишний текст значит обычную болтовню:
-# «дел по горло» в ответ на сообщение ничего не удаляет
-FREE_TEXT = {"mute", "warn", "ban"}
+# где после команды пишется свой текст: причина, слово триггера, что за долг, число рандома, «тихо», «off».
+# У остальных лишний текст после слова значит обычную болтовню: «дел по горло» ничего не удаляет
+FREE_TEXT = {"mute", "warn", "ban", "dolg"}
+TAKES_TEXT = FREE_TEXT | {"tr", "deltr", "rand", "attack", "pin"}
 # какие действия принимают цель (ответ, @username или ID)
-NEEDS_TARGET = {"mute", "unmute", "warn", "unwarn", "ban", "unban", "kick"}
+NEEDS_TARGET = {"mute", "unmute", "warn", "unwarn", "warns", "ban", "unban", "kick", "fwd", "unfwd", "wl", "unwl",
+                "dolg", "deldolg", "addtop", "deltop"}
 
 _SLASH_RE = re.compile(r"^/([a-z]+)(?:@\w+)?(?:\s+(.*))?$", re.I | re.S)
 _DUR_RE = re.compile(r"^(\d{1,4})(m|min|м|мин|h|ч|час|d|д|дн|w|н|нед)$", re.I)
@@ -101,7 +114,7 @@ def split_args(rest: str, action: str) -> Args:
         i += 1
     tail = " ".join(words[i:]).strip()
     if action in FREE_TEXT:
-        out.reason = tail[:200]
+        out.reason = tail[:300]
     else:
         out.extra = tail
     return out
@@ -153,4 +166,20 @@ def fill_lines(template: str, values: dict[str, object]) -> str:
             if k in values:
                 line = line.replace("{" + k + "}", str(values[k]))
         out.append(line)
-    return "\n".join(out).strip()
+    return "\n".join(out).strip("\n")   # пробелы в начале строки оставляем: отступы в карточках
+
+
+def plural(n: int, forms: tuple[str, str, str]) -> str:
+    """1 человек, 2 человека, 5 человек."""
+    n10, n100 = n % 10, n % 100
+    if n10 == 1 and n100 != 11:
+        return forms[0]
+    if 2 <= n10 <= 4 and not 12 <= n100 <= 14:
+        return forms[1]
+    return forms[2]
+
+
+def days_ago(ts: float, now: float, today: str = "сегодня") -> str:
+    """Сколько висит: «сегодня», «1 дн», «12 дн». today: что писать, если меньше суток."""
+    days = int((now - ts) // 86400)
+    return today if days <= 0 else f"{days} дн"

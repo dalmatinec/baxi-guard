@@ -67,19 +67,68 @@ TEXTS: dict[str, tuple[str, str, str, dict[str, tuple[str, str]]]] = {
     "mod_err_old": ("Ошибки", "⚠️ Старое сообщение", "⚠️ Сообщение старше 48 ч, удалить его нельзя", {}),
     "mod_err_failed": ("Ошибки", "⚠️ Сбой", "⚠️ Не получилось, попробуйте ещё раз", {}),
     "mod_only_admins": ("Ошибки", "Всплывашка: не админ", "Только для администраторов", {}),
+    # пересылки
+    "mod_fwd_deleted": ("Пересылки", "📨 Пересылка удалена",
+                        "📨 Пересылка удалена: {кто}\nПересылать можно только с разрешения админа\n"
+                        "Пересылка {сколько}/{лимит}, на {лимит}-й мут",
+                        {**WHO, "сколько": ("какая по счёту за сутки", "1"), "лимит": ("на какой мут", "3")}),
+    "mod_fwd_allowed": ("Пересылки", "✅ Разрешена пересылка", "✅ Разрешена пересылка: {кто}", WHO),
+    "mod_fwd_revoked": ("Пересылки", "🚫 Разрешение забрано", "🚫 Пересылка больше не разрешена: {кто}", WHO),
+    "mod_fwd_list": ("Пересылки", "📨 Кому разрешено", "📨 Можно пересылать · {сколько}\n{список}",
+                     {"сколько": ("сколько", "2"), "список": ("строки", "1. Аня · с 10.12\n2. Олег · с 11.12")}),
+    "mod_fwd_none": ("Пересылки", "📨 Никому не разрешено", "📨 Разрешений на пересылку нет", {}),
+    "mod_fwd_not": ("Пересылки", "ℹ️ И так нельзя", "ℹ️ {кто} и так не может пересылать", WHO),
+    # белый список
+    "mod_wl_added": ("Белый список", "📋 Добавлен", "📋 В белом списке: {кто}\nАвтозащита его не трогает", WHO),
+    "mod_wl_removed": ("Белый список", "📋 Убран", "📋 Убран из белого списка: {кто}", WHO),
+    "mod_wl_list": ("Белый список", "📋 Список", "📋 Белый список · {сколько}\n{список}",
+                    {"сколько": ("сколько", "2"), "список": ("строки", "1. Аня · с 10.12\n2. Олег · с 11.12")}),
+    "mod_wl_none": ("Белый список", "📋 Пусто", "📋 Белый список пуст", {}),
+    "mod_wl_not": ("Белый список", "ℹ️ Не в списке", "ℹ️ {кто} не в белом списке", WHO),
+    # автозащита
+    "mod_auto_deleted": ("Автозащита", "🧹 Сообщение удалено",
+                         "🧹 Сообщение удалено: {кто}\nПричина: {причина}",
+                         {**WHO, "причина": ("почему", "ссылка")}),
+    "mod_attack_on": ("Автозащита", "🛡 Режим атаки включён",
+                      "🛡 Режим атаки включён на {срок}\nНовые участники удаляются сразу",
+                      {"срок": ("на сколько", "30 мин")}),
+    "mod_attack_auto": ("Автозащита", "🛡 Атака включилась сама",
+                        "🛡 Много входов за минуту\nРежим атаки включён на {срок}", {"срок": ("на сколько", "30 мин")}),
+    "mod_attack_off": ("Автозащита", "🛡 Режим атаки выключен",
+                       "🛡 Режим атаки выключен\nУдалено новых участников: {сколько}",
+                       {"сколько": ("сколько выгнал", "27")}),
 }
 
 BUTTONS = {"unmute": "🔊 Снять мут", "unwarn": "↩️ Снять", "unban": "✅ Разбанить"}
 
 
-def sample(key: str) -> str:
+def registry() -> dict:
+    """Все тексты новых фишек для экрана /admin → 👮 Модерация → Тексты: модерация, пересылки, автозащита,
+    триггеры, должники, топы, игры, ФК. Каждая фишка держит свои тексты в своей папке (texts.py)."""
+    from bot.debts import texts as debts
+    from bot.fc import texts as fc
+    from bot.lobby import texts as lobby
+    from bot.tops import texts as tops
+    from bot.triggers import texts as trig
+    out = dict(TEXTS)
+    for mod in (trig, debts, tops, lobby, fc):
+        out.update(mod.TEXTS)
+    return out
+
+
+def sample(key: str, template: str | None = None) -> str:
     """Как текст выглядит с примерами: для экрана текстов в /admin."""
-    return fill_lines(TEXTS[key][2], {k: v[1] for k, v in TEXTS[key][3].items()})
+    item = registry()[key]
+    return fill_lines(template or item[2], {k: v[1] for k, v in item[3].items()})
 
 
-async def render(key: str, **values) -> str:
+async def render_from(table: dict, key: str, **values) -> str:
     """Свой текст владельца или стандартный, с подстановками. Пустые подстановки убирают свою строку."""
     from bot import db
     from bot.textutil import typed_tags
-    template = typed_tags(await db.kv_get(key) or TEXTS[key][2])
+    template = typed_tags(await db.kv_get(key) or table[key][2])
     return fill_lines(template, {k: "" if v is None else v for k, v in values.items()})
+
+
+async def render(key: str, **values) -> str:
+    return await render_from(TEXTS, key, **values)

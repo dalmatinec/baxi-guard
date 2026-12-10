@@ -23,7 +23,11 @@ router = Router(name="moderation")
 STARTED = time.time()
 
 RIGHT = {"mute": RESTRICT, "unmute": RESTRICT, "warn": RESTRICT, "unwarn": RESTRICT, "ban": RESTRICT,
-         "unban": RESTRICT, "kick": RESTRICT, "del": DELETE, "pin": PIN, "unpin": PIN}
+         "unban": RESTRICT, "kick": RESTRICT, "del": DELETE, "pin": PIN, "unpin": PIN, "attack": RESTRICT}
+# любой админ чата: белый список, разрешения на пересылку, триггеры, долги, топы, игры
+ANY_ADMIN = {"wl", "unwl", "wls", "fwd", "unfwd", "fwds", "tr", "deltr", "dolg", "deldolg", "addtop", "deltop",
+             "roul", "shoot", "close", "rand"}
+PUBLIC = {"ping", "id", "trs", "dolgs", "tops", "fc"}
 PUNISH = {"mute", "warn", "ban", "kick"}
 TOO_OLD = 48 * 3600
 
@@ -46,18 +50,23 @@ def _by(message: Message) -> int:
 async def on_command(message: Message, bot: Bot, mod: logic.Parsed, chat_row=None) -> None:
     action = mod.action
     args = logic.split_args(mod.rest, action)
-    if not mod.slash and args.extra and not (action == "pin" and args.extra.lower() == "тихо"):
+    if not mod.slash and args.extra and (action not in logic.TAKES_TEXT
+                                         or (action == "pin" and args.extra.lower() != "тихо")):
         raise SkipHandler   # «дел по горло», «пин мне скинь»: обычный разговор, не команда
-    if action == "ping":
-        return await _ping(message, bot)
-    if action == "id":
-        return await _id(message, bot)
+    if action in PUBLIC:
+        return await _public(message, bot, action)
     if action == "warns":
         return await _warns(message, bot, args)
     if action == "chat":
         if not await rights.is_admin(bot, message):
             return
         return await _chat(message, bot)
+    if action in ANY_ADMIN:
+        if not await rights.is_admin(bot, message):
+            if mod.slash:
+                return
+            raise SkipHandler
+        return await _admin_feature(message, bot, action, args)
     right = RIGHT[action]
     if not await rights.message_can(bot, message, right):
         if not await rights.is_admin(bot, message):
@@ -69,7 +78,89 @@ async def on_command(message: Message, bot: Bot, mod: logic.Parsed, chat_row=Non
         return await actions.error(bot, message, "mod_err_bot_right", право=NAMES[right])
     if action in ("del", "pin", "unpin"):
         return await _message_action(message, bot, action, args)
+    if action == "attack":
+        from bot.moderation.autoprotect import handlers as protect
+        if args.extra.lower() in ("off", "выкл", "0"):
+            return await protect.disable(bot, message.chat.id)
+        return await protect.enable(bot, message.chat.id)
     await _person_action(message, bot, action, args)
+
+
+async def _public(message: Message, bot: Bot, action: str) -> None:
+    if action == "ping":
+        return await _ping(message, bot)
+    if action == "id":
+        return await _id(message, bot)
+    if action == "trs":
+        from bot.triggers import chat as trig
+        return await trig.listing(message, bot)
+    if action == "dolgs":
+        from bot.debts import handlers as debts
+        return await debts.listing(message, bot)
+    if action == "tops":
+        from bot.tops import handlers as tops
+        return await tops.listing(message, bot)
+    from bot.fc import handlers as fc
+    await fc.show(message, bot)
+
+
+async def _admin_feature(message: Message, bot: Bot, action: str, args: logic.Args) -> None:
+    """Команды, которые может любой админ чата: свой экран у каждой фишки в её папке."""
+    if action in ("tr", "deltr"):
+        from bot.triggers import chat as trig
+        word = args.extra or args.reason
+        return await (trig.save if action == "tr" else trig.delete)(message, bot, word)
+    if action in ("dolg", "deldolg"):
+        from bot.debts import handlers as debts
+        return await (debts.add if action == "dolg" else debts.close)(message, bot, args)
+    if action in ("addtop", "deltop"):
+        from bot.tops import handlers as tops
+        return await (tops.add if action == "addtop" else tops.remove)(message, bot, args)
+    if action in ("roul", "shoot"):
+        from bot.lobby import handlers as lobby
+        return await lobby.open_game(message, bot, action)
+    if action == "close":
+        from bot.lobby import handlers as lobby
+        if not await lobby.close_game(message, bot):
+            raise SkipHandler
+        return
+    if action == "rand":
+        from bot.lobby import handlers as lobby
+        if not await lobby.rand(message, bot, args.extra):
+            raise SkipHandler   # игры нет: «рандом 30» как обычный рандом (bot/handlers/rand.py)
+        return
+    if action in ("wls", "fwds"):
+        return await _people_list(message, bot, "wl" if action == "wls" else "fwd")
+    await _people_action(message, bot, action, args)
+
+
+PEOPLE = {"wl": ("wl", True, "mod_wl_added"), "unwl": ("wl", False, "mod_wl_removed"),
+          "fwd": ("fwd", True, "mod_fwd_allowed"), "unfwd": ("fwd", False, "mod_fwd_revoked")}
+
+
+async def _people_action(message: Message, bot: Bot, action: str, args: logic.Args) -> None:
+    kind, add, key = PEOPLE[action]
+    found = await targets.resolve(bot, message, args.target)
+    if isinstance(found, targets.Miss):
+        return await actions.error(bot, message, found.key, юзер=esc(found.query))
+    who = mention(found.user_id, found.name)
+    if add:
+        await store.people_add(message.chat.id, found.user_id, kind, _by(message))
+    elif not await store.people_del(message.chat.id, found.user_id, kind):
+        return await actions.error(bot, message, "mod_wl_not" if kind == "wl" else "mod_fwd_not", кто=who)
+    await say(bot, message.chat.id, await texts.render(key, кто=who), reply_to=message)
+
+
+async def _people_list(message: Message, bot: Bot, kind: str) -> None:
+    rows = await store.people_list(message.chat.id, kind)
+    if not rows:
+        return await say(bot, message.chat.id, await texts.render(f"mod_{kind}_none"), reply_to=message)
+    lines = []
+    for i, r in enumerate(rows, 1):
+        name = await store.name_of(message.chat.id, r["user_id"]) or f"ID {r['user_id']}"
+        lines.append(f"{i}. {mention(r['user_id'], name)} · с {time.strftime('%d.%m', time.localtime(r['ts']))}")
+    await say(bot, message.chat.id, await texts.render(f"mod_{kind}_list", сколько=len(rows), список="\n".join(lines)),
+              reply_to=message)
 
 
 async def _person_action(message: Message, bot: Bot, action: str, args: logic.Args) -> None:

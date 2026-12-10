@@ -172,6 +172,9 @@ SITE_URL = os.getenv("SITE_URL", "https://satpaev.ceo" if IS_MAIN else "").strip
 # любой может подписаться чужим именем. CREATOR=0 отключает.
 CREATOR_ON = os.getenv("CREATOR", "1" if IS_MAIN else "0").strip() not in ("0", "", "no", "off")
 CREATOR_NAME = os.getenv("CREATOR_NAME", "").strip()   # как бот его называет; пусто: просто создатель
+# служебный закрытый канал, куда бот кладёт копии постов для триггеров-пересылок: если пост в чате удалят,
+# триггер не сломается. 0: пересылать прямо из чата
+STORAGE_CHAT_ID = int(os.getenv("STORAGE_CHAT_ID", "0") or 0)
 CREATOR_IDS = ({int(x) for x in os.getenv("CREATOR_IDS", "").replace(" ", "").split(",") if x.lstrip("-").isdigit()}
                or set(OWNER_IDS)) if CREATOR_ON else set()
 CREATOR_CONTACT = os.getenv("CREATOR_CONTACT", "").strip()  # например @username, иначе возьмём юзернейм из базы

@@ -32,6 +32,21 @@ CREATE TABLE IF NOT EXISTS mod_actions (
     ts          REAL    NOT NULL
 );
 CREATE INDEX IF NOT EXISTS mod_actions_chat ON mod_actions (chat_id, ts);
+CREATE TABLE IF NOT EXISTS mod_people (
+    chat_id     INTEGER NOT NULL,
+    user_id     INTEGER NOT NULL,
+    kind        TEXT    NOT NULL,                 -- wl: белый список, fwd: можно пересылать
+    by_id       INTEGER NOT NULL DEFAULT 0,
+    ts          REAL    NOT NULL,
+    PRIMARY KEY (chat_id, user_id, kind)
+);
+CREATE TABLE IF NOT EXISTS mod_strikes (
+    chat_id     INTEGER NOT NULL,
+    user_id     INTEGER NOT NULL,
+    kind        TEXT    NOT NULL,                 -- fwd: пересылки без разрешения
+    ts          REAL    NOT NULL
+);
+CREATE INDEX IF NOT EXISTS mod_strikes_user ON mod_strikes (chat_id, user_id, kind, ts);
 """
 
 JOURNAL_DAYS = 90
@@ -41,6 +56,27 @@ DEFAULTS = {
     "warn_limit": 3,          # на каком предупреждении наказание
     "warn_action": "mute24h",  # mute1h | mute24h | kick | ban
     "warn_ttl": 30,           # через сколько дней предупреждение сгорает, 0: никогда
+    "fwd_on": False,          # 📨 пересылки: удалять любые пересылки без разрешения
+    "fwd_limit": 3,           # на какой пересылке за сутки мут
+    "fwd_mute": 3600,         # срок мута за пересылки, сек
+    "spam_on": False,         # 🧹 антиспам: ссылки, приглашения, кнопки, скам-фразы
+    "spam_action": "warn",    # delete | warn | mute | ban
+    "spam_links": True,       # ссылки на сайты удалять у всех (выкл: только у новичков)
+    "spam_domains": [],       # разрешённые сайты чата
+    "spam_newbie_h": 24,      # новичкам столько часов любая ссылка удаляется, 0: без строгости
+    "stop_on": False,         # 🚫 стоп-слова
+    "stop_action": "delete",  # delete | warn | mute
+    "flood_on": False,        # 🌊 антифлуд: больше 5 сообщений за 10 сек или 3 одинаковых подряд
+    "flood_mute": 1800,
+    "svc_join": False, "svc_left": False, "svc_pin": False, "svc_photo": False, "svc_title": False,   # служебные
+    "attack_auto": False,     # 🛡 сам включать режим атаки при набеге
+    "attack_until": 0,        # до какого времени режим атаки включён
+    "attack_min": 30,
+    "notice_ttl": 30,         # через сколько сек исчезают уведомления автозащиты, 0: не исчезают
+    "log_chat": 0,            # 📜 куда слать журнал, 0: никуда
+    "trig_reply": True,       # 📝 обычный триггер присылать ответом на сообщение со словом
+    "game_roul": True,        # 🎰 рулетка
+    "game_shoot": True,       # 🔫 перестрелка
 }
 
 
@@ -109,10 +145,79 @@ async def clear_warns(chat_id: int, user_id: int) -> None:
 
 # ---------- журнал ----------
 
+JOURNAL_ICONS = {"mute": "🔇 Мут", "unmute": "🔊 Мут снят", "warn": "⚠️ Предупреждение", "unwarn": "↩️ Пред снят",
+                 "ban": "🚫 Бан", "unban": "✅ Бан снят", "kick": "👋 Кик", "del": "🧹 Удалено"}
+
+
 async def log(chat_id: int, user_id: int, by_id: int, kind: str, until: float = 0, reason: str = "") -> None:
+    """Запись в журнал. Если в настройках чата задан канал для журнала, туда уходит короткая карточка."""
     await db.conn().execute(
         "INSERT INTO mod_actions (chat_id, user_id, by_id, kind, until, reason, ts) VALUES (?, ?, ?, ?, ?, ?, ?)",
         (chat_id, user_id, by_id, kind, until, reason, time.time()))
+    await db.conn().commit()
+    target = (await settings(chat_id)).get("log_chat")
+    if not target or kind not in JOURNAL_ICONS:
+        return
+    from bot.services import menu
+    from bot.textutil import esc, mention
+    bot = menu.CURRENT_BOT
+    if bot is None:
+        return
+    chat = await db.get_chat(chat_id)
+    who = mention(user_id, await name_of(chat_id, user_id) or f"ID {user_id}")
+    by = "автозащита" if not by_id else esc(await name_of(chat_id, by_id) or "админ")
+    lines = [f"{JOURNAL_ICONS[kind]} · {esc(chat['title'] if chat else str(chat_id))}", f"Кому: {who} ({user_id})",
+             f"Кто: {by}"] + ([f"Причина: {esc(reason)}"] if reason else [])
+    try:
+        await bot.send_message(target, "\n".join(lines), parse_mode="HTML")
+    except Exception:
+        pass
+
+
+# ---------- белый список и разрешения на пересылку ----------
+
+async def people_add(chat_id: int, user_id: int, kind: str, by_id: int) -> None:
+    await db.conn().execute("INSERT OR REPLACE INTO mod_people (chat_id, user_id, kind, by_id, ts) VALUES (?, ?, ?, ?, ?)",
+                            (chat_id, user_id, kind, by_id, time.time()))
+    await db.conn().commit()
+
+
+async def people_del(chat_id: int, user_id: int, kind: str) -> bool:
+    cur = await db.conn().execute("DELETE FROM mod_people WHERE chat_id = ? AND user_id = ? AND kind = ?",
+                                  (chat_id, user_id, kind))
+    await db.conn().commit()
+    return cur.rowcount > 0
+
+
+async def people_has(chat_id: int, user_id: int, kind: str) -> bool:
+    async with db.conn().execute("SELECT 1 FROM mod_people WHERE chat_id = ? AND user_id = ? AND kind = ?",
+                                 (chat_id, user_id, kind)) as cur:
+        return await cur.fetchone() is not None
+
+
+async def people_list(chat_id: int, kind: str) -> list:
+    async with db.conn().execute("SELECT user_id, ts FROM mod_people WHERE chat_id = ? AND kind = ? ORDER BY ts",
+                                 (chat_id, kind)) as cur:
+        return await cur.fetchall()
+
+
+# ---------- счётчик нарушений (пересылки) ----------
+
+async def strike(chat_id: int, user_id: int, kind: str, window: int = 86400) -> int:
+    """Записывает нарушение и возвращает, сколько их за окно (по умолчанию сутки)."""
+    now = time.time()
+    await db.conn().execute("DELETE FROM mod_strikes WHERE ts < ?", (now - 7 * 86400,))
+    await db.conn().execute("INSERT INTO mod_strikes (chat_id, user_id, kind, ts) VALUES (?, ?, ?, ?)",
+                            (chat_id, user_id, kind, now))
+    await db.conn().commit()
+    async with db.conn().execute("SELECT COUNT(*) FROM mod_strikes WHERE chat_id = ? AND user_id = ? AND kind = ? "
+                                 "AND ts >= ?", (chat_id, user_id, kind, now - window)) as cur:
+        return (await cur.fetchone())[0]
+
+
+async def clear_strikes(chat_id: int, user_id: int, kind: str) -> None:
+    await db.conn().execute("DELETE FROM mod_strikes WHERE chat_id = ? AND user_id = ? AND kind = ?",
+                            (chat_id, user_id, kind))
     await db.conn().commit()
 
 

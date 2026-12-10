@@ -456,8 +456,15 @@ async def connect() -> None:
     await _db.execute("PRAGMA synchronous=NORMAL")
     await _db.executescript(SCHEMA)
     await _migrate()
-    from bot.moderation import store as moderation_store   # таблицы модерации: bot/moderation/store.py
-    await moderation_store.init()
+    # таблицы новых фишек: каждая создаёт свои в своей папке
+    from bot.debts import store as debts_store
+    from bot.fc import store as fc_store
+    from bot.lobby import store as lobby_store
+    from bot.moderation import store as moderation_store
+    from bot.moderation.autoprotect import words as stop_words
+    from bot.tops import store as tops_store
+    for part in (moderation_store, stop_words, debts_store, tops_store, lobby_store, fc_store):
+        await part.init()
     # другие боты (бот-друг) не участники: из топов, пары дня, репутации и игр. Юзернейм на «bot» бывает только у ботов
     await _db.execute("DELETE FROM users WHERE lower(username) LIKE '%bot'")
     await _db.commit()
@@ -644,6 +651,8 @@ async def migrate_chat(old_id: int, new_id: int) -> None:
     for table in ("chats", "users", "history", "ad_sends", "couples", "daily_stats", "msg_reacts",
                   "pair_polls", "rep_points", "rep_log", "quiz_scores"):
         await conn().execute(f"UPDATE OR IGNORE {table} SET chat_id = ? WHERE chat_id = ?", (new_id, old_id))
+    from bot.moderation import transfer   # модерация, должники, топы, ФК
+    await transfer.migrate(old_id, new_id)
     await conn().commit()
 
 
@@ -1891,6 +1900,8 @@ async def move_chat(src: int, dst: int) -> dict:
         "AND o.user_id = users.user_id)), "
         "msg_count = MAX(msg_count, (SELECT o.msg_count FROM users o WHERE o.chat_id = ? AND o.user_id = users.user_id)) "
         "WHERE chat_id = ? AND user_id IN (SELECT user_id FROM users WHERE chat_id = ?)", (src, src, src, dst, src))
+    from bot.moderation import transfer   # модерация, должники, топы, ФК
+    await transfer.copy(src, dst)
     await conn().execute("UPDATE chats SET rent_until = 0, approved = 0, trial = 0, pending_since = 0 "
                          "WHERE chat_id = ?", (src,))
     await conn().commit()

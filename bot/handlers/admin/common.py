@@ -142,7 +142,8 @@ async def menu_kb() -> InlineKeyboardMarkup:
         [("🧠 ИИ и голос", "aiv:menu"), ("🗂 Фразы, стикеры", "ph:menu")],
         [("🤖 ИИ и расход", "spend"), ("⚙️ Настройки", "cfg:menu")],
         ([("💼 Клиенты", "cl:list", "success")] if config.IS_MAIN and not config.LITE else [])
-        + ([("🛡 Моя защита", "cg:menu")] if config.CREATOR_IDS else []),
+        + [("👮 Модерация", "ma:menu")],
+        [("🛡 Моя защита", "cg:menu")] if config.CREATOR_IDS else [],
     ])
 
 

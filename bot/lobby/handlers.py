@@ -1,0 +1,264 @@
+"""Игры с записью в чате. Открыть, закрыть и рандом зовёт общий разбор команд (bot/moderation/handlers.py),
+здесь их сценарии и то, что идёт без команд: кнопки записи, запись через @, номер цели от стрелка, таймер."""
+
+import asyncio
+import logging
+import re
+import time
+
+from aiogram import Bot, F, Router
+from aiogram.dispatcher.event.bases import SkipHandler
+from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
+
+from bot.debts import store as debts
+from bot.lobby import logic, store
+from bot.lobby.texts import BTN_AGAIN, BTN_JOIN, BTN_LEAVE, BTN_RANDOM, render
+from bot.middlewares import GROUPS
+from bot.moderation import actions
+from bot.moderation import store as mod_store
+from bot.services.out import say
+from bot.textutil import full_name, mention
+from bot.tops import store as tops
+
+log = logging.getLogger(__name__)
+router = Router(name="lobby")
+_tasks: set[asyncio.Task] = set()
+_JOIN_RE = re.compile(r"^(?:@|\+|@\w{3,32})$")
+SETTING = {"roul": "game_roul", "shoot": "game_shoot"}
+
+
+def _name(u) -> str:
+    return full_name(u.first_name, u.last_name, u.username)
+
+
+def _keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text=BTN_JOIN, callback_data="lb:j"), InlineKeyboardButton(text=BTN_AGAIN, callback_data="lb:a")],
+        [InlineKeyboardButton(text=BTN_LEAVE, callback_data="lb:l")]])
+
+
+def _counts(game: logic.Game) -> dict:
+    return {"игроков": game.players(), "записей": len(game.entries)}
+
+
+async def list_html(chat_id: int, game: logic.Game) -> str:
+    top_ids, debt_ids = await tops.ids(chat_id), await debts.debtors(chat_id)
+    sep = await render("lb_sep")
+    lines = []
+    for e in game.entries:
+        tags = (" 🥇" if e.user_id in top_ids else "") + (" 💸" if e.user_id in debt_ids else "")
+        second = " · 2-я запись" if game.nums_of(e.user_id)[0] != e.num else ""
+        lines.append(f"{e.num}. {mention(e.user_id, e.name)}{tags}{second}")
+    joined = (f"\n{sep}\n" if sep else "\n").join(lines)
+    key = "lb_roul_open" if game.kind == "roul" else "lb_shoot_open"
+    return await render(key, список=joined or "пока никого", **_counts(game))
+
+
+async def _refresh(bot: Bot, chat_id: int, game: logic.Game) -> None:
+    try:
+        await bot.edit_message_text(await list_html(chat_id, game), chat_id=chat_id, message_id=game.msg_id,
+                                    parse_mode="HTML", reply_markup=_keyboard() if game.status == "open" else None)
+    except Exception as exc:
+        if "not modified" not in str(exc):
+            log.info("Не обновил список игры в %s: %s", chat_id, exc)
+
+
+async def _temp(bot: Bot, message: Message, html: str) -> None:
+    sent = await say(bot, message.chat.id, html, reply_to=message)
+    actions.delete_later(bot, sent, 10)
+
+
+# ---------- открыть, закрыть, рандом (зовёт общий разбор команд) ----------
+
+async def open_game(message: Message, bot: Bot, kind: str) -> None:
+    chat_id = message.chat.id
+    if not (await mod_store.settings(chat_id))[SETTING[kind]]:
+        return await _temp(bot, message, await render("lb_off"))
+    if await store.get(chat_id):
+        return await _temp(bot, message, await render("lb_busy"))
+    game = logic.Game(kind)
+    sent = await say(bot, chat_id, await list_html(chat_id, game), markup=_keyboard())
+    game.msg_id = sent.message_id
+    await store.save(chat_id, game)
+
+
+async def close_game(message: Message, bot: Bot) -> bool:
+    chat_id = message.chat.id
+    game = await store.get(chat_id)
+    if game is None or game.status != "open":
+        return False
+    if game.players() < logic.MIN_PLAYERS:
+        game.status = "done"
+        await _refresh(bot, chat_id, game)
+        await store.finish(chat_id)
+        await say(bot, chat_id, await render("lb_cancel", игроков=game.players(), мин=logic.MIN_PLAYERS))
+        return True
+    game.status = "run"
+    await store.save(chat_id, game)
+    await _refresh(bot, chat_id, game)
+    key = "lb_shoot_start" if game.kind == "shoot" else "lb_roul_closed"
+    await say(bot, chat_id, await render(key, **_counts(game)))
+    return True
+
+
+async def rand(message: Message, bot: Bot, extra: str) -> bool:
+    """False, если в чате нет идущей игры: тогда «рандом 30» работает как обычный рандом."""
+    chat_id = message.chat.id
+    game = await store.get(chat_id)
+    if game is None or game.status != "run":
+        return False
+    m = re.match(r"^\s*(\d{1,6})\s*$", extra or "")
+    top = int(m.group(1)) if m else None
+    if game.kind == "roul":
+        e = game.draw(top)
+        if e is None:
+            await _temp(bot, message, await render("lb_no_range", число=top))
+            return True
+        await say(bot, chat_id, await render("lb_roul_win", число=e.num, кто=mention(e.user_id, e.name),
+                                             **_counts(game)))
+        await store.finish(chat_id)
+        return True
+    if game.turn:   # админ не стал ждать: прошлый стрелок молча выбывает
+        game.kill(game.turn)
+        game.turn = 0
+        if await _maybe_win(bot, chat_id, game):
+            return True
+    e = game.draw(top)
+    if e is None:
+        await store.save(chat_id, game)
+        await _temp(bot, message, await render("lb_no_range", число=top))
+        return True
+    game.turn, game.turn_ts = e.num, time.time()
+    await store.save(chat_id, game)
+    markup = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=BTN_RANDOM, callback_data="lb:r")]])
+    await say(bot, chat_id, await render("lb_turn", число=e.num, кто=mention(e.user_id, e.name)), markup=markup)
+    task = asyncio.create_task(_timeout(bot, chat_id, e.num, game.turn_ts))
+    _tasks.add(task)
+    task.add_done_callback(_tasks.discard)
+    return True
+
+
+async def _maybe_win(bot: Bot, chat_id: int, game: logic.Game) -> bool:
+    uid = game.winner()
+    if uid is None:
+        await store.save(chat_id, game)
+        return False
+    e = next(x for x in game.entries if x.user_id == uid)
+    await say(bot, chat_id, await render("lb_shoot_win", кто=mention(uid, e.name), **_counts(game)))
+    await store.finish(chat_id)
+    return True
+
+
+async def _timeout(bot: Bot, chat_id: int, turn: int, ts: float) -> None:
+    await asyncio.sleep(logic.TURN_SECONDS)
+    game = await store.get(chat_id)
+    if game is None or game.turn != turn or game.turn_ts != ts:
+        return
+    e = game.entry(turn)
+    game.kill(turn)
+    game.turn = 0
+    await store.save(chat_id, game)
+    await say(bot, chat_id, await render("lb_timeout", кто=mention(e.user_id, e.name), номер=turn))
+    await _maybe_win(bot, chat_id, game)
+
+
+async def _shoot(bot: Bot, chat_id: int, game: logic.Game, target: logic.Entry, at_random: bool) -> None:
+    shooter = game.entry(game.turn)
+    game.kill(target.num)
+    game.turn = 0
+    await store.save(chat_id, game)
+    await say(bot, chat_id, await render("lb_shot_rand" if at_random else "lb_shot",
+                                         стрелок=mention(shooter.user_id, shooter.name),
+                                         цель=mention(target.user_id, target.name), номер=target.num))
+    await _maybe_win(bot, chat_id, game)
+
+
+# ---------- запись через @, номер цели ----------
+
+async def _join(bot: Bot, chat_id: int, game: logic.Game, u) -> tuple[str, list[int]]:
+    result, nums = game.join(u.id, _name(u), u.id in await tops.ids(chat_id))
+    if result == "ok":
+        await store.save(chat_id, game)
+        await _refresh(bot, chat_id, game)
+    return result, nums
+
+
+async def _open_game_filter(message: Message) -> bool:
+    if message.chat.type not in GROUPS or not message.from_user or message.sender_chat:
+        return False
+    game = await store.get(message.chat.id)
+    return game is not None
+
+
+@router.message(F.text.regexp(_JOIN_RE.pattern), _open_game_filter)
+async def on_at(message: Message, bot: Bot) -> None:
+    game = await store.get(message.chat.id)
+    if game.status != "open":
+        raise SkipHandler
+    u = message.from_user
+    text = message.text.strip()
+    if len(text) > 1 and text[1:].lower() != (u.username or "").lower():
+        return await _temp(bot, message, await render("lb_self_only"))
+    result, nums = await _join(bot, message.chat.id, game, u)
+    if result == "ok":
+        await say(bot, message.chat.id, await render("lb_joined", кто=mention(u.id, _name(u)),
+                                                     номер=" и ".join(map(str, nums))), reply_to=message)
+    else:
+        await _temp(bot, message, await render("lb_top_only" if result == "top_only" else "lb_max"))
+
+
+@router.message(F.text.regexp(r"^\s*\d{1,4}\s*$"), _open_game_filter)
+async def on_number(message: Message, bot: Bot) -> None:
+    game = await store.get(message.chat.id)
+    shooter = game.entry(game.turn) if game.kind == "shoot" and game.status == "run" and game.turn else None
+    if shooter is None or shooter.user_id != message.from_user.id:
+        raise SkipHandler   # чужие цифры: обычный разговор
+    num = int(message.text)
+    check = game.check_target(shooter.user_id, num)
+    if check != "ok":
+        key = {"own": "lb_own", "dead": "lb_dead", "none": "lb_none"}[check]
+        return await _temp(bot, message, await render(key, номер=num))
+    await _shoot(bot, message.chat.id, game, game.entry(num), at_random=False)
+
+
+# ---------- кнопки ----------
+
+@router.callback_query(F.data.startswith("lb:"))
+async def on_button(cb: CallbackQuery, bot: Bot) -> None:
+    msg = cb.message
+    if msg is None:
+        return await cb.answer()
+    chat_id = msg.chat.id
+    game = await store.get(chat_id)
+    kind = cb.data[3:]
+    if game is None:
+        return await cb.answer("Игра уже закончилась")
+    u = cb.from_user
+    if kind == "r":
+        shooter = game.entry(game.turn) if game.status == "run" and game.turn else None
+        if shooter is None:
+            return await cb.answer()
+        if shooter.user_id != u.id:
+            return await cb.answer(await render("lb_not_turn", кто=shooter.name))
+        target = game.random_target(u.id)
+        await cb.answer()
+        try:
+            await msg.edit_reply_markup(reply_markup=None)
+        except Exception:
+            pass
+        if target is not None:
+            await _shoot(bot, chat_id, game, target, at_random=True)
+        return
+    if game.status != "open" or msg.message_id != game.msg_id:
+        return await cb.answer("Запись уже закрыта")
+    if kind == "l":
+        if game.leave(u.id):
+            await store.save(chat_id, game)
+            await _refresh(bot, chat_id, game)
+        return await cb.answer(await render("lb_left"))
+    if kind == "j" and game.count_of(u.id):
+        return await cb.answer("Ты уже в списке")
+    result, _ = await _join(bot, chat_id, game, u)
+    if result == "ok":
+        return await cb.answer("Записал ✅")
+    await cb.answer(await render("lb_top_only" if result == "top_only" else "lb_max"))

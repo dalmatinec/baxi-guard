@@ -178,7 +178,8 @@ async def card(target, chat_id: int, viewer: int = 0) -> None:
     rows = [
         [("🎭 Личность", f"mc:s:{cid}:who"), ("💬 Активность", f"mc:s:{cid}:act")],
         [("🎲 Фишки", f"mc:s:{cid}:fx"), ("🛡 Правила", f"mc:s:{cid}:rules")],
-        [("📝 Триггеры", f"mc:s:{cid}:trig"), ("📣 Зазывала", f"mc:s:{cid}:call")],
+        [("👮 Модерация", f"mm:o:{cid}"), ("📝 Триггеры", f"mc:s:{cid}:trig")],
+        [("🎮 Игры", f"mm:g:{cid}"), ("📣 Зазывала", f"mc:s:{cid}:call")],
         [("📊 Статистика", f"mc:s:{cid}:stats"), ("🧰 Перенос и экспорт", f"mc:s:{cid}:tools")],
         [("💳 Подключить платную" if c["free"] or c["trial"] else "💳 Продлить аренду", f"rt:{cid}", "success"),
          ("🆘 Поддержка", f"mc:sup:{cid}")],
@@ -321,8 +322,12 @@ async def section(target, chat_id: int, sec: str) -> None:
         listing = "\n".join(f"• <code>{esc(t['word'])}</code> → {_trig_kind(t)}" for t in items) or "пока нет"
         text = (f"📝 <b>Триггеры</b> ({len(items)})\nСлово в чате, на которое я сразу отвечаю твоим текстом, "
                 f"фото или видео. Удобно для правил, прайса, адреса.\n\n{listing}")
+        from bot.moderation import store as mod_store
+        reply_on = (await mod_store.settings(cid))["trig_reply"]
+        text += "\n\nВ чате: <b>+тр слово</b> (/tr) ответом на сообщение, <b>-тр слово</b> (/deltr), <b>тр</b> (/trs)"
         rows = [[(short(t["word"], 18), f"mc:td:{t['id']}") for t in items[i:i + 3]] for i in range(0, len(items), 3)]
-        rows += [[("➕ Новый триггер", f"mc:tn:{cid}", "success")], back]
+        rows += [[("➕ Новый триггер", f"mc:tn:{cid}", "success"),
+                  (f"{'✅' if reply_on else '❌'} Ответом на сообщение", f"mm:t:{cid}:trig_reply")], back]
     elif sec == "call":
         people = len(await db.call_list(cid))
         sample = c["call_text"] or esc(presets.CALL_DEFAULT_TEXT)
@@ -359,7 +364,8 @@ async def section(target, chat_id: int, sec: str) -> None:
                 "📦 <b>Перенести в другой чат</b>: если этот чат пропал, забанили или вы переехали в новую группу. "
                 "Переносится всё: характер и настройки, память о людях и дни рождения, репутация, ранги, "
                 "статистика, топ викторины, "
-                "триггеры, список зазывалы, одобрение и остаток аренды.\n\n"
+                "триггеры, список зазывалы, модерация (преды, белый список, разрешения, стоп-слова, журнал), "
+                "должники, топы, счётчик ФК, одобрение и остаток аренды.\n\n"
                 "📤 <b>Скачать настройки</b> файлом и 📥 <b>загрузить</b> их в любой чат: характер, тема, частота, "
                 "фишки, правила, зазывала и триггеры.")
         rows = [[("📦 Перенести в другой чат", f"mc:mv:{cid}", "primary")],
@@ -384,6 +390,8 @@ async def section(target, chat_id: int, sec: str) -> None:
 
 
 def _trig_kind(t) -> str:
+    if t["media_kind"] in ("forward", "copy"):
+        return "пересылка" if t["media_kind"] == "forward" else "копия"
     return {"photo": "фото", "video": "видео", "gif": "гифка", "sticker": "стикер"}.get(t["media_kind"], "текст")
 
 

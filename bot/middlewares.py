@@ -89,6 +89,9 @@ class GroupTracker(BaseMiddleware):
                 name = full_name(user.first_name, user.last_name, user.username)
                 if not friend:   # бот-друг не участник: ни в топах, ни в паре дня, ни в играх и экономике
                     data["user_row"] = await db.touch_user(event.chat.id, user.id, name, user.username or "")
+                    from bot.fc import logic as fc_logic, store as fc_store   # ♾ ФК: bot/fc/
+                    if not event.forward_origin and fc_logic.counts(event.text or event.caption or ""):
+                        await fc_store.add(event.chat.id, user.id)
                 reply_name, reply_user_id = "", 0
                 rt = real_reply(event)
                 if rt and rt.from_user:

@@ -24,9 +24,15 @@ def setup() -> Router:
     """Порядок важен: сначала админка и служебные события, потом игры, потом обычная болтовня."""
     from bot import config
     root = Router(name="root")
-    from bot.moderation.handlers import router as moderation   # 👮 мут, бан, преды: bot/moderation/
+    from bot.fc.handlers import router as fc                                   # ♾ ФК: bot/fc/
+    from bot.lobby.handlers import router as lobby                             # 🎮 игры с записью: bot/lobby/
+    from bot.moderation.admin import router as moderation_admin                # 👮 /admin → Модерация
+    from bot.moderation.autoprotect.handlers import router as autoprotect      # 🛡 автозащита
+    from bot.moderation.handlers import router as moderation                   # 👮 команды в чате
+    from bot.moderation.settings import router as moderation_settings          # 👮 /settings → Модерация
     full = not config.LITE   # облегчённая версия «для актива»: без денег, игр и гороскопа
-    routers = [admin.router, members.router, moderation, owner_chat.router, voicetext.router,
+    routers = [moderation_admin, moderation_settings, admin.router, autoprotect, members.router, moderation, lobby, fc,
+               owner_chat.router, voicetext.router,
                economy.router if full else None, weather.router if full else None, horo.router if full else None,
                commands.router, rand.router if full else None,
                fun.router, games.router if full else None, group.router, stars.router, adshop.router,
