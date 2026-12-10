@@ -439,7 +439,10 @@ async def on_button(cb: CallbackQuery, bot: Bot) -> None:
             await _refresh(bot, chat_id, game)
         return await cb.answer(await render("lb_left"))
     if kind == "j" and game.count_of(u.id):
-        return await cb.answer("Ты уже в списке", show_alert=True)
+        # топ и временный топ записываются второй раз и этой кнопкой, не только «Ещё раз»
+        two = u.id in game.vtops or u.id in await tops.ids(chat_id)
+        if not two or game.count_of(u.id) >= 2:
+            return await cb.answer("Ты уже в списке" if not two else await render("lb_max"), show_alert=True)
     result, _ = await _join(bot, chat_id, game, u)
     if result == "ok":
         return await cb.answer("Записал ✅")
