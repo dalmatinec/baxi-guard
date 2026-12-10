@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Satpaev: поднять актив чата, боты и сайты на заказ</title>
+<meta name="description" content="Делаю Telegram-ботов, мини-приложения, сайты и автоматизацию с ИИ. Первый продукт: Бакси, бот, который общается в чатах как живой участник.">
+<meta property="og:title" content="satpaev.ceo">
+<meta property="og:description" content="Поднять актив чата с Бакси. Боты, мини-приложения и сайты на заказ.">
+<meta property="og:image" content="https://satpaev.ceo/img/og.png">
+<meta name="theme-color" content="#fff8f1">
+<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Unbounded:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<nav class="nav"><div class="wrap">
+  <a class="logo" href="/"><i>S</i><b>satpaev<span>.ceo</span></b></a>
+  <div class="menu">
+    <a href="/baxi">Бакси</a><a href="#store">Store</a><a href="#news">Канал</a><a href="#order">Заказать</a><a href="#contact">Связь</a>
+  </div>
+  <a class="btn sm coral" href="/order">✈️ Написать</a>
+  <button class="burger" aria-label="Меню">☰</button>
+</div></nav>
+
+<header class="hero">
+  <div class="blob" style="width:520px;height:520px;background:#ffd0b8;top:-160px;left:-160px"></div>
+  <div class="blob" style="width:460px;height:460px;background:#d9ceff;top:120px;right:-140px"></div>
+  <div class="wrap">
+    <div>
+      <span class="kicker"><span class="live"></span> Бакси уже работает в чатах</span>
+      <h1>Поднять <span class="hl">актив</span> чата</h1>
+      <p class="lead">Бакси оживит любой чат: болтает как живой участник, шутит, помнит людей, подводит итоги дня, устраивает викторины и зовёт всех в игру. А ещё я делаю ботов, мини-приложения и сайты на заказ.</p>
+      <div class="cta">
+        <a class="btn coral" href="/baxi">🤖 Познакомиться с Бакси</a>
+        <a class="btn" href="/order">💼 Заказать проект</a>
+      </div>
+      <div class="stats">
+        <div class="stat stat-live"><b data-stat="chats">…</b><span>чатов с Бакси</span></div>
+        <div class="stat stat-live"><b data-stat="members">…</b><span>человек в них</span></div>
+        <div class="stat"><b>24/7</b><span>на связи</span></div>
+      </div>
+    </div>
+    <div class="stage" aria-hidden="true">
+      <div class="editor">
+        <div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><b id="file">baxi.py</b></div>
+        <pre id="code"></pre>
+      </div>
+      <div class="phone">
+        <div class="top"><div class="ava">Б<img src="/img/baxi.jpg" alt="" onerror="this.remove()"></div>
+          <div><div class="nm">Наш чат</div><div class="sb">Бакси в чате · онлайн</div></div></div>
+        <div class="feed" id="feed"></div>
+      </div>
+      <div class="sticker" style="top:-14px;right:20px">⚡</div>
+      <div class="sticker" style="bottom:110px;left:-10px;animation-delay:-2s">💬</div>
+    </div>
+  </div>
+</header>
+
+<div class="mq"><div class="marquee people" aria-hidden="true"><div class="track"><span>С нами в чатах:</span><span class="person"><i style="background:#ff6b4a">K<img src="/img/people/kilka.jpg" alt="" onerror="this.remove()"></i>Kilka</span><span>✦</span><span class="person"><i style="background:#7c3aed">S<img src="/img/people/satpaev.jpg" alt="" onerror="this.remove()"></i>Satpaev<small>разработчик</small></span><span>✦</span><span class="person"><i style="background:#22c99a">B<img src="/img/people/badhabit.jpg" alt="" onerror="this.remove()"></i>Bad Habit</span><span>✦</span><span class="person"><i style="background:#3fb3ff">C<img src="/img/people/colos.jpg" alt="" onerror="this.remove()"></i>Colos</span><span>✦</span><span class="person"><i style="background:#ff6b4a">K<img src="/img/people/kilka.jpg" alt="" onerror="this.remove()"></i>Kilka</span><span>✦</span><span class="person"><i style="background:#7c3aed">S<img src="/img/people/satpaev.jpg" alt="" onerror="this.remove()"></i>Satpaev<small>разработчик</small></span><span>✦</span><span class="person"><i style="background:#22c99a">B<img src="/img/people/badhabit.jpg" alt="" onerror="this.remove()"></i>Bad Habit</span><span>✦</span><span class="person"><i style="background:#3fb3ff">C<img src="/img/people/colos.jpg" alt="" onerror="this.remove()"></i>Colos</span><span>✦</span><span class="person"><i style="background:#ff6b4a">K<img src="/img/people/kilka.jpg" alt="" onerror="this.remove()"></i>Kilka</span><span>✦</span><span class="person"><i style="background:#7c3aed">S<img src="/img/people/satpaev.jpg" alt="" onerror="this.remove()"></i>Satpaev<small>разработчик</small></span><span>✦</span><span class="person"><i style="background:#22c99a">B<img src="/img/people/badhabit.jpg" alt="" onerror="this.remove()"></i>Bad Habit</span><span>✦</span><span class="person"><i style="background:#3fb3ff">C<img src="/img/people/colos.jpg" alt="" onerror="this.remove()"></i>Colos</span><span>✦</span><span>С нами в чатах:</span><span class="person"><i style="background:#ff6b4a">K<img src="/img/people/kilka.jpg" alt="" onerror="this.remove()"></i>Kilka</span><span>✦</span><span class="person"><i style="background:#7c3aed">S<img src="/img/people/satpaev.jpg" alt="" onerror="this.remove()"></i>Satpaev<small>разработчик</small></span><span>✦</span><span class="person"><i style="background:#22c99a">B<img src="/img/people/badhabit.jpg" alt="" onerror="this.remove()"></i>Bad Habit</span><span>✦</span><span class="person"><i style="background:#3fb3ff">C<img src="/img/people/colos.jpg" alt="" onerror="this.remove()"></i>Colos</span><span>✦</span><span class="person"><i style="background:#ff6b4a">K<img src="/img/people/kilka.jpg" alt="" onerror="this.remove()"></i>Kilka</span><span>✦</span><span class="person"><i style="background:#7c3aed">S<img src="/img/people/satpaev.jpg" alt="" onerror="this.remove()"></i>Satpaev<small>разработчик</small></span><span>✦</span><span class="person"><i style="background:#22c99a">B<img src="/img/people/badhabit.jpg" alt="" onerror="this.remove()"></i>Bad Habit</span><span>✦</span><span class="person"><i style="background:#3fb3ff">C<img src="/img/people/colos.jpg" alt="" onerror="this.remove()"></i>Colos</span><span>✦</span><span class="person"><i style="background:#ff6b4a">K<img src="/img/people/kilka.jpg" alt="" onerror="this.remove()"></i>Kilka</span><span>✦</span><span class="person"><i style="background:#7c3aed">S<img src="/img/people/satpaev.jpg" alt="" onerror="this.remove()"></i>Satpaev<small>разработчик</small></span><span>✦</span><span class="person"><i style="background:#22c99a">B<img src="/img/people/badhabit.jpg" alt="" onerror="this.remove()"></i>Bad Habit</span><span>✦</span><span class="person"><i style="background:#3fb3ff">C<img src="/img/people/colos.jpg" alt="" onerror="this.remove()"></i>Colos</span><span>✦</span></div></div></div>
+
+<section id="products">
+  <div class="wrap">
+    <div class="head reveal"><h2>Мои <span class="hl mint">продукты</span></h2><p>Всё в одной экосистеме: бот для чатов, магазин для Telegram и канал с новостями.</p></div>
+    <div class="grid2">
+      <a class="card prod reveal" href="/baxi" style="background:linear-gradient(150deg,#fff,#f1e8ff 70%,#fff4cf)">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="ava" style="width:72px;height:72px;font-size:30px">Б<img src="/img/baxi.jpg" alt="Бакси" onerror="this.remove()"></div>
+          <span class="tag ok">● Работает</span>
+        </div>
+        <h3>Бакси</h3>
+        <p>Бот, который становится своим в групповом чате. Болтает как живой участник, помнит всех, подводит итоги дня с номинациями, устраивает викторины и зовёт людей в игру.</p>
+        <div class="tags"><span class="tag">Telegram</span><span class="tag">ИИ</span><span class="tag">игры</span><span class="tag">от 30$ в месяц</span></div>
+        <span class="btn violet sm" style="align-self:flex-start;margin-top:6px">Подробнее о Бакси →</span>
+      </a>
+      <div class="card prod reveal" id="store" style="background:linear-gradient(150deg,#fff,#e9fbf4 70%,#fff4cf)">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="ic" style="background:#c9f5e6;width:72px;height:72px;border-radius:22px;font-size:34px">💎</div>
+          <span class="tag ok">● Работает</span>
+        </div>
+        <h3>Satpaev Store</h3>
+        <p>Всё для Telegram в одном боте. Выбери, что нужно:</p>
+        <div class="chips" role="tablist">
+          <button class="chip on" data-chip="0">💱 Обмен крипты</button><button class="chip" data-chip="1">🎁 NFT подарки</button>
+          <button class="chip" data-chip="2">⭐ Звёзды</button><button class="chip" data-chip="3">💎 Premium</button>
+          <button class="chip" data-chip="4">🏷 Юзернеймы</button>
+        </div>
+        <div class="chip-text" data-text="0">Быстрый обмен криптовалют по курсу из бота, без лишних шагов.</div>
+        <div class="chip-text hidden" data-text="1">Коллекционные NFT подарки Telegram: купить, продать, подобрать редкий.</div>
+        <div class="chip-text hidden" data-text="2">Звёзды Telegram дешевле, чем в приложении. Себе или в подарок.</div>
+        <div class="chip-text hidden" data-text="3">Telegram Premium на 3, 6 или 12 месяцев, себе или другу.</div>
+        <div class="chip-text hidden" data-text="4">Коллекционные юзернеймы: проверка, цена и аукцион на Fragment.</div>
+        <a class="btn mint sm" href="/store" style="align-self:flex-start;margin-top:auto">Открыть Store →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="news" style="padding-top:20px">
+  <div class="wrap">
+    <div class="card cta-big reveal" style="background:linear-gradient(120deg,#d6efff,#efe6ff 55%,#ffe2d6)">
+      <div style="display:flex;gap:22px;align-items:center;flex-wrap:wrap">
+        <div class="ic" style="width:84px;height:84px;border-radius:26px;font-size:40px;background:#fff">📰</div>
+        <div><span class="tag" style="background:#fff">Telegram-канал</span>
+          <h2 style="margin-top:10px">News Satbox</h2>
+          <p>Новости Telegram, NFT, звёзд и крипты, акции Store и новые фишки Бакси. Коротко и по делу.</p></div>
+      </div>
+      <a class="btn sky-btn" href="/news">📢 Подписаться</a>
+    </div>
+  </div>
+</section>
+
+<section id="order" style="padding-top:20px">
+  <div class="wrap">
+    <div class="head reveal"><h2>Закажи <span class="hl pink">проект</span></h2><p>Делаю под ключ: от идеи и дизайна до запуска на сервере и поддержки. Пишешь в Telegram, отвечаю сам.</p></div>
+    <div class="grid4">
+      <a class="card svc reveal" href="/order"><div class="ic" style="background:#ffe2d6">🤖</div><h3>Telegram-боты</h3><p>Чат-боты, магазины, поддержка, рассылки, оплата криптой и звёздами.</p><span class="price">Обсудить →</span></a>
+      <a class="card svc reveal" href="/order"><div class="ic" style="background:#dcf8ee">📱</div><h3>Мини-приложения</h3><p>Приложения прямо внутри Telegram: каталоги, записи, игры, личные кабинеты.</p><span class="price">Обсудить →</span></a>
+      <a class="card svc reveal" href="/order"><div class="ic" style="background:#fff2c7">🌐</div><h3>Сайты</h3><p>Лендинги и сайты на своём домене: быстрые, красивые, с формами и оплатой.</p><span class="price">Обсудить →</span></a>
+      <a class="card svc reveal" href="/order"><div class="ic" style="background:#e6e0ff">⚡</div><h3>ИИ и автоматизация</h3><p>Нейросети в работе: ответы клиентам, тексты, разбор заявок, отчёты.</p><span class="price">Обсудить →</span></a>
+    </div>
+  </div>
+</section>
+
+<section id="how" style="padding-top:20px">
+  <div class="wrap">
+    <div class="head reveal"><h2>Как <span class="hl sky">работаю</span></h2><p>Без долгих созвонов и бумажек. Всё в Telegram, видно каждый шаг.</p></div>
+    <div class="grid4 steps">
+      <div class="card step reveal"><h3>Пишешь идею</h3><p>Одним сообщением: что нужно и для кого. Можно с примерами.</p></div>
+      <div class="card step reveal"><h3>Обсуждаем</h3><p>Предложу, как сделать проще и лучше, назову сроки и цену.</p></div>
+      <div class="card step reveal"><h3>Делаю</h3><p>Показываю промежуточные версии, чтобы ты мог поправить на ходу.</p></div>
+      <div class="card step reveal"><h3>Запускаем</h3><p>Ставлю на сервер, настраиваю домен и оплату, остаюсь на связи.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="contact" style="padding-top:20px">
+  <div class="wrap">
+    <div class="card cta-big reveal">
+      <div><h2>Есть идея? Давай сделаем 🚀</h2><p>Напиши в Telegram: что хочешь, к какому сроку. Отвечу сам и прикину, как это лучше сделать.</p></div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <a class="btn coral" href="/order">✈️ Написать в Telegram</a>
+        <a class="btn" href="/baxi">🤖 Смотреть Бакси</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="footer"><div class="wrap">
+  <a class="logo" href="/"><i>S</i><b>satpaev<span>.ceo</span></b></a>
+  <nav><a href="/baxi">Бакси</a><a href="/store">Store</a><a href="/news">Канал</a><a href="#order">Заказать</a></nav>
+  <span>© 2026 Satpaev</span>
+</div></footer>
+<script src="/assets/app.js"></script>
+</body>
+</html>

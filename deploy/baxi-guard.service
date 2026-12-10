@@ -1,0 +1,33 @@
+# Сервис systemd. Ставится скриптом deploy/install.sh
+[Unit]
+Description=baxi-guard chat bot
+After=network-online.target
+Wants=network-online.target
+# никогда не сдаваться: даже после серии падений systemd снова поднимет бота
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=baxi-guard
+Group=baxi-guard
+WorkingDirectory=/opt/baxi-guard
+ExecStart=/opt/baxi-guard/.venv/bin/python -m bot
+Restart=always
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=20
+Environment=PYTHONUNBUFFERED=1
+
+# бот пишет только в свою папку data
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+# instances: сюда основной бот пишет сроки оплаты копий white label (папки может не быть)
+ReadWritePaths=/opt/baxi-guard/data -/opt/baxi-guard/instances
+# память: с 260 МБ systemd начинает поджимать, выше 300 МБ перезапускает (а не весь сервер встаёт)
+MemoryHigh=380M
+MemoryMax=450M
+
+[Install]
+WantedBy=multi-user.target

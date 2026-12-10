@@ -1,0 +1,35 @@
+# Копия бота для клиента white label. Ставится скриптом deploy/client.sh:
+#   bash /opt/baxi-guard/deploy/client.sh add имя
+# Настройки копии: /opt/baxi-guard/instances/<имя>/.env, база: /opt/baxi-guard/instances/<имя>/data
+[Unit]
+Description=baxi-guard client bot %i
+After=network-online.target
+Wants=network-online.target
+# никогда не сдаваться: даже после серии падений systemd снова поднимет бота
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=baxi-guard
+Group=baxi-guard
+WorkingDirectory=/opt/baxi-guard
+Environment=LINKHUB_ENV=/opt/baxi-guard/instances/%i/.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/baxi-guard/.venv/bin/python -m bot
+Restart=always
+RestartSec=10
+KillSignal=SIGTERM
+TimeoutStopSec=20
+
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/baxi-guard/instances/%i
+# лимиты, чтобы одна копия не съела весь сервер
+# 250M: с запасом на картинки (питомцы, итоги)
+MemoryMax=250M
+CPUQuota=50%
+
+[Install]
+WantedBy=multi-user.target
