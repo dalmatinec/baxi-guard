@@ -9,6 +9,7 @@ from aiogram.types import Message
 from bot import config
 from bot.debts import store
 from bot.debts.texts import render
+from bot.middlewares import real_reply
 from bot.moderation import actions, logic, targets
 from bot.services.out import say
 from bot.textutil import esc, mention
@@ -19,6 +20,9 @@ def _date(ts: float) -> str:
 
 
 async def add(message: Message, bot: Bot, args: logic.Args) -> None:
+    if args.target.isdigit() and real_reply(message) is not None:
+        # ответом на сообщение: «+долг 10000» это сумма, а не ID человека
+        args.reason, args.target = f"{args.target} {args.reason}".strip(), ""
     found = await targets.resolve(bot, message, args.target)
     if isinstance(found, targets.Miss):
         return await actions.error(bot, message, found.key, юзер=esc(found.query))
