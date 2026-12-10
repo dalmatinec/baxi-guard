@@ -61,3 +61,10 @@ def test_roundtrip():
     g.turn = 2
     g2 = Game.from_dict(g.to_dict())
     assert g2.turn == 2 and g2.entries[1].name == "u2"
+
+
+def test_vtops_live_in_game_only():
+    g = Game("roul", vtops=[7])
+    g2 = Game.from_dict(g.to_dict())
+    assert g2.vtops == [7]
+    assert Game("roul").vtops == []          # новая игра: V-топов нет

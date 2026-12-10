@@ -12,12 +12,14 @@ from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMar
 
 from bot.debts import store as debts
 from bot.lobby import logic, store
-from bot.lobby.texts import BTN_AGAIN, BTN_JOIN, BTN_LEAVE, BTN_RANDOM, render
+from bot.lobby.texts import (BTN_AGAIN, BTN_END, BTN_JOIN, BTN_LEAVE, BTN_RANDOM, BTN_ROUL, BTN_SHOOT, GAME_NAMES,
+                             render)
 from bot.middlewares import GROUPS
-from bot.moderation import actions
+from bot.moderation import actions, rights, targets
+from bot.moderation import logic as mlogic
 from bot.moderation import store as mod_store
 from bot.services.out import say
-from bot.textutil import full_name, mention
+from bot.textutil import esc, full_name, mention
 from bot.tops import store as tops
 
 log = logging.getLogger(__name__)
@@ -46,7 +48,8 @@ async def list_html(chat_id: int, game: logic.Game) -> str:
     sep = await render("lb_sep")
     lines = []
     for e in game.entries:
-        tags = (" 🥇" if e.user_id in top_ids else "") + (" 💸" if e.user_id in debt_ids else "")
+        tags = (" 🥇" if e.user_id in top_ids else " ⭐" if e.user_id in game.vtops else "") \
+            + (" 💸" if e.user_id in debt_ids else "")
         second = " · 2-я запись" if game.nums_of(e.user_id)[0] != e.num else ""
         lines.append(f"{e.num}. {mention(e.user_id, e.name)}{tags}{second}")
     joined = (f"\n{sep}\n" if sep else "\n").join(lines)
@@ -182,10 +185,82 @@ async def _shoot(bot: Bot, chat_id: int, game: logic.Game, target: logic.Entry, 
     await _maybe_win(bot, chat_id, game)
 
 
+# ---------- /games, завершение игры, V-топ ----------
+
+STAGE = {"open": "запись открыта", "run": "идёт игра"}
+
+
+async def menu(message: Message, bot: Bot) -> None:
+    """/games: выбор игры кнопками. Если игра уже идёт, показывает её и кнопку завершить."""
+    chat_id = message.chat.id
+    game = await store.get(chat_id)
+    if game is None:
+        kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=BTN_ROUL, callback_data="lg:roul"),
+                                                    InlineKeyboardButton(text=BTN_SHOOT, callback_data="lg:shoot")]])
+        return await say(bot, chat_id, await render("lb_menu"), reply_to=message, markup=kb)
+    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=BTN_END, callback_data="lg:end")]])
+    await say(bot, chat_id, await render("lb_menu_busy", игра=GAME_NAMES[game.kind], этап=STAGE.get(game.status, ""),
+                                         **_counts(game)), reply_to=message, markup=kb)
+
+
+async def _end(bot: Bot, chat_id: int) -> bool:
+    game = await store.get(chat_id)
+    if game is None:
+        return False
+    game.status = "done"
+    await _refresh(bot, chat_id, game)   # кнопки записи у списка убираем
+    await store.finish(chat_id)          # вместе с игрой уходят список, ход и V-топы
+    await say(bot, chat_id, await render("lb_ended"))
+    return True
+
+
+async def end_game(message: Message, bot: Bot) -> None:
+    """стоп игра (/endgame): завершить любую игру на любом этапе, всё сбрасывается."""
+    if not await _end(bot, message.chat.id):
+        await _temp(bot, message, await render("lb_no_game"))
+
+
+async def vtop(message: Message, bot: Bot, args: mlogic.Args) -> None:
+    """+втоп (/vtop): человек может записаться 2 раза, но только в этой игре. Минуса нет: сбросится с игрой."""
+    chat_id = message.chat.id
+    game = await store.get(chat_id)
+    if game is None:
+        return await _temp(bot, message, await render("lb_vtop_nogame"))
+    found = await targets.resolve(bot, message, args.target)
+    if isinstance(found, targets.Miss):
+        return await actions.error(bot, message, found.key, юзер=esc(found.query))
+    if found.user_id not in game.vtops:
+        game.vtops.append(found.user_id)
+        await store.save(chat_id, game)
+        if game.status == "open":
+            await _refresh(bot, chat_id, game)
+    await say(bot, chat_id, await render("lb_vtop", кто=mention(found.user_id, found.name)), reply_to=message)
+
+
+@router.callback_query(F.data.startswith("lg:"))
+async def on_menu(cb: CallbackQuery, bot: Bot) -> None:
+    msg = cb.message
+    if msg is None:
+        return await cb.answer()
+    if not await rights.user_can(bot, msg.chat.id, cb.from_user.id, None):
+        return await cb.answer("Только для администраторов")
+    what = cb.data[3:]
+    await cb.answer()
+    try:
+        await msg.edit_reply_markup(reply_markup=None)
+    except Exception:
+        pass
+    if what == "end":
+        await _end(bot, msg.chat.id)
+    elif what in logic.KINDS:
+        await open_game(msg, bot, what)
+
+
 # ---------- запись через @, номер цели ----------
 
 async def _join(bot: Bot, chat_id: int, game: logic.Game, u) -> tuple[str, list[int]]:
-    result, nums = game.join(u.id, _name(u), u.id in await tops.ids(chat_id))
+    two = u.id in game.vtops or u.id in await tops.ids(chat_id)   # топ навсегда или V-топ на эту игру
+    result, nums = game.join(u.id, _name(u), two)
     if result == "ok":
         await store.save(chat_id, game)
         await _refresh(bot, chat_id, game)

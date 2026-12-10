@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 
 # слово по-русски → действие. Двухсловные проверяются первыми
 WORDS: dict[str, str] = {
-    "снять пред": "unwarn", "стоп запись": "close",
+    "снять пред": "unwarn", "стоп запись": "close", "стоп игра": "endgame",
     "мут": "mute", "размут": "unmute",
     "пред": "warn", "варн": "warn", "преды": "warns",
     "бан": "ban", "разбан": "unban",
@@ -18,7 +18,7 @@ WORDS: dict[str, str] = {
     "+пересылка": "fwd", "-пересылка": "unfwd", "пересылки": "fwds",
     "+долг": "dolg", "-долг": "deldolg", "долги": "dolgs",
     "+топ": "addtop", "-топ": "deltop", "топы": "tops",
-    "рулетка": "roul", "перестрелка": "shoot", "рандом": "rand",
+    "рулетка": "roul", "перестрелка": "shoot", "рандом": "rand", "+втоп": "vtop",
 }
 # короткая английская команда через слэш → действие
 SLASH: dict[str, str] = {
@@ -33,6 +33,7 @@ SLASH: dict[str, str] = {
     "dolg": "dolg", "deldolg": "deldolg", "dolgs": "dolgs",
     "addtop": "addtop", "deltop": "deltop", "tops": "tops",
     "roul": "roul", "shoot": "shoot", "close": "close", "rand": "rand", "fc": "fc",
+    "games": "games", "endgame": "endgame", "vtop": "vtop",
 }
 # где после команды пишется свой текст: причина, слово триггера, что за долг, число рандома, «тихо», «off».
 # У остальных лишний текст после слова значит обычную болтовню: «дел по горло» ничего не удаляет
@@ -40,7 +41,7 @@ FREE_TEXT = {"mute", "warn", "ban", "dolg"}
 TAKES_TEXT = FREE_TEXT | {"tr", "deltr", "rand", "attack", "pin"}
 # какие действия принимают цель (ответ, @username или ID)
 NEEDS_TARGET = {"mute", "unmute", "warn", "unwarn", "warns", "ban", "unban", "kick", "fwd", "unfwd", "wl", "unwl",
-                "dolg", "deldolg", "addtop", "deltop"}
+                "dolg", "deldolg", "addtop", "deltop", "vtop"}
 
 _SLASH_RE = re.compile(r"^/([a-z]+)(?:@\w+)?(?:\s+(.*))?$", re.I | re.S)
 _DUR_RE = re.compile(r"^(\d{1,4})(m|min|м|мин|h|ч|час|d|д|дн|w|н|нед)$", re.I)

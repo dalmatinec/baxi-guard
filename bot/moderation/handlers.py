@@ -26,7 +26,7 @@ RIGHT = {"mute": RESTRICT, "unmute": RESTRICT, "warn": RESTRICT, "unwarn": RESTR
          "unban": RESTRICT, "kick": RESTRICT, "del": DELETE, "pin": PIN, "unpin": PIN, "attack": RESTRICT}
 # любой админ чата: белый список, разрешения на пересылку, триггеры, долги, топы, игры
 ANY_ADMIN = {"wl", "unwl", "wls", "fwd", "unfwd", "fwds", "tr", "deltr", "dolg", "deldolg", "addtop", "deltop",
-             "roul", "shoot", "close", "rand"}
+             "roul", "shoot", "close", "rand", "games", "endgame", "vtop"}
 PUBLIC = {"ping", "id", "trs", "dolgs", "tops", "fc"}
 # защита от спама командами: один человек не чаще раза в 10 сек, одна и та же команда в чате не чаще раза в 3 сек.
 # Лишние молча пропускаем, чтобы бот не ловил лимиты Telegram и его не считали спамером
@@ -127,6 +127,13 @@ async def _admin_feature(message: Message, bot: Bot, action: str, args: logic.Ar
     if action in ("roul", "shoot"):
         from bot.lobby import handlers as lobby
         return await lobby.open_game(message, bot, action)
+    if action in ("games", "endgame", "vtop"):
+        from bot.lobby import handlers as lobby
+        if action == "games":
+            return await lobby.menu(message, bot)
+        if action == "endgame":
+            return await lobby.end_game(message, bot)
+        return await lobby.vtop(message, bot, args)
     if action == "close":
         from bot.lobby import handlers as lobby
         if not await lobby.close_game(message, bot):

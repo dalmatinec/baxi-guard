@@ -25,6 +25,7 @@ class Game:
     entries: list[Entry] = field(default_factory=list)
     turn: int = 0                 # номер записи стрелка, 0: хода нет
     turn_ts: float = 0
+    vtops: list[int] = field(default_factory=list)   # V-топы: 2 записи только в этой игре, потом сбрасываются
 
     # ---------- запись ----------
 
