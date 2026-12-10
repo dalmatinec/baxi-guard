@@ -7,8 +7,8 @@ set -euo pipefail
 DIR=/opt/baxi-guard
 cd "$DIR" || { echo "Сначала: git clone https://github.com/dalmatinec/baxi-guard $DIR"; exit 1; }
 
-# swap 5 ГБ, если его ещё нет: на сервере с 2 ГБ памяти без него тесно
-bash "$DIR/deploy/swap.sh" 5 >/dev/null && echo "Swap: $(swapon --show=SIZE --noheadings | head -1)"
+# swap 2 ГБ, если на сервере его ещё нет (уже есть: не трогаем, он общий для всех ботов)
+bash "$DIR/deploy/swap.sh" 2 >/dev/null && echo "Swap: $(swapon --show=SIZE --noheadings | head -1)"
 
 if ! python3 -c "import venv, ensurepip" 2>/dev/null; then
     apt-get update -qq && apt-get install -y -qq python3-venv

@@ -3,7 +3,7 @@
 #   bash /opt/baxi-guard/deploy/swap.sh        # 5 ГБ
 #   bash /opt/baxi-guard/deploy/swap.sh 8      # другой размер в ГБ
 set -euo pipefail
-SIZE_GB="${1:-5}"
+SIZE_GB="${1:-2}"
 if swapon --show=NAME --noheadings | grep -qx /swapfile; then
     echo "Swap уже включён:"; swapon --show; free -h; exit 0
 fi

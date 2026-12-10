@@ -13,7 +13,7 @@ Q="${1:-}"
 say() { [ "$Q" = "--quiet" ] || echo "$@"; }
 
 if ! swapon --show --noheadings | grep -q .; then
-    bash "$DIR/deploy/swap.sh" 4 >/dev/null && say "✅ Swap 4 ГБ включён"
+    bash "$DIR/deploy/swap.sh" 2 >/dev/null && say "✅ Swap 2 ГБ включён"
 else
     say "✅ Swap уже есть"
 fi

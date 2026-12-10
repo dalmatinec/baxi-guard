@@ -25,9 +25,11 @@ ProtectHome=true
 PrivateTmp=true
 # instances: сюда основной бот пишет сроки оплаты копий white label (папки может не быть)
 ReadWritePaths=/opt/baxi-guard/data -/opt/baxi-guard/instances
-# память: с 260 МБ systemd начинает поджимать, выше 300 МБ перезапускает (а не весь сервер встаёт)
-MemoryHigh=380M
-MemoryMax=450M
+# память: с 420 МБ systemd начинает поджимать, выше 500 МБ перезапускает бота (а не весь сервер встаёт).
+# Подкачки (swap) этот бот может занять не больше 2 ГБ, файл подкачки общий на сервер
+MemoryHigh=420M
+MemoryMax=500M
+MemorySwapMax=2G
 
 [Install]
 WantedBy=multi-user.target
