@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 
 # слово по-русски → действие. Двухсловные проверяются первыми
 WORDS: dict[str, str] = {
-    "снять пред": "unwarn", "стоп запись": "close", "стоп игра": "endgame",
+    "снять пред": "unwarn", "стоп запись": "close", "стоп игра": "endgame", "открыть запись": "reopen",
     "мут": "mute", "размут": "unmute",
     "пред": "warn", "варн": "warn", "преды": "warns",
     "бан": "ban", "разбан": "unban",
@@ -33,7 +33,7 @@ SLASH: dict[str, str] = {
     "dolg": "dolg", "deldolg": "deldolg", "dolgs": "dolgs",
     "addtop": "addtop", "deltop": "deltop", "tops": "tops",
     "roul": "roul", "shoot": "shoot", "close": "close", "rand": "rand", "fc": "fc",
-    "games": "games", "stopgame": "endgame", "vtop": "vtop",
+    "games": "games", "stopgame": "endgame", "vtop": "vtop", "open": "reopen",
 }
 # где после команды пишется свой текст: причина, слово триггера, что за долг, число рандома, «тихо», «off».
 # У остальных лишний текст после слова значит обычную болтовню: «дел по горло» ничего не удаляет

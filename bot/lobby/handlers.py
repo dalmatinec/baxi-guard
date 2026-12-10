@@ -12,8 +12,8 @@ from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMar
 
 from bot.debts import store as debts
 from bot.lobby import logic, store
-from bot.lobby.texts import (BTN_AGAIN, BTN_END, BTN_JOIN, BTN_LEAVE, BTN_RANDOM, BTN_ROUL, BTN_SHOOT, GAME_NAMES,
-                             render)
+from bot.lobby.texts import (BTN_AGAIN, BTN_CLOSE, BTN_END, BTN_JOIN, BTN_LEAVE, BTN_RANDOM, BTN_REOPEN, BTN_ROUL,
+                             BTN_SHOOT, GAME_NAMES, render)
 from bot.middlewares import GROUPS
 from bot.moderation import actions, rights, targets
 from bot.moderation import logic as mlogic
@@ -33,10 +33,47 @@ def _name(u) -> str:
     return full_name(u.first_name, u.last_name, u.username)
 
 
-def _keyboard() -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text=BTN_JOIN, callback_data="lb:j"), InlineKeyboardButton(text=BTN_AGAIN, callback_data="lb:a")],
-        [InlineKeyboardButton(text=BTN_LEAVE, callback_data="lb:l")]])
+def _started(game: logic.Game) -> bool:
+    """Игра уже пошла: в перестрелке был ход или кто-то выбыл. После этого запись снова не открыть."""
+    return game.kind == "shoot" and (bool(game.turn) or any(not e.alive for e in game.entries))
+
+
+def _keyboard(game: logic.Game) -> InlineKeyboardMarkup | None:
+    """Кнопки под списком. Запись открыта: записаться, ещё раз, отписаться и закрыть (админам).
+    Запись закрыта, игра не пошла: открыть снова и завершить. Игра идёт: завершить. Кончилась: без кнопок."""
+    b = InlineKeyboardButton
+    if game.status == "open":
+        return InlineKeyboardMarkup(inline_keyboard=[
+            [b(text=BTN_JOIN, callback_data="lb:j"), b(text=BTN_AGAIN, callback_data="lb:a")],
+            [b(text=BTN_LEAVE, callback_data="lb:l"), b(text=BTN_CLOSE, callback_data="lb:c")]])
+    if game.status == "run" and not _started(game):
+        return InlineKeyboardMarkup(inline_keyboard=[[b(text=BTN_REOPEN, callback_data="lb:o"),
+                                                      b(text=BTN_END, callback_data="lb:e")]])
+    if game.status == "run":
+        return InlineKeyboardMarkup(inline_keyboard=[[b(text=BTN_END, callback_data="lb:e")]])
+    return None
+
+
+async def _pin(bot: Bot, chat_id: int, msg_id: int) -> None:
+    """Список сразу в закреп, без уведомления всем: видно вверху чата."""
+    try:
+        if await rights.bot_can(bot, chat_id, rights.PIN):
+            await bot.pin_chat_message(chat_id, msg_id, disable_notification=True)
+    except Exception as exc:
+        log.info("Не закрепил список игры в %s: %s", chat_id, exc)
+
+
+async def _unpin(bot: Bot, chat_id: int, game: logic.Game) -> None:
+    try:
+        await bot.unpin_chat_message(chat_id, message_id=game.msg_id)
+    except Exception:
+        pass
+
+
+async def _finish(bot: Bot, chat_id: int, game: logic.Game) -> None:
+    """Игра кончилась (победитель, отмена, завершение): список открепляем, всё сбрасываем."""
+    await _unpin(bot, chat_id, game)
+    await store.finish(chat_id)
 
 
 def _counts(game: logic.Game) -> dict:
@@ -68,7 +105,7 @@ async def list_html(chat_id: int, game: logic.Game) -> str:
 async def _refresh(bot: Bot, chat_id: int, game: logic.Game) -> None:
     try:
         await bot.edit_message_text(await list_html(chat_id, game), chat_id=chat_id, message_id=game.msg_id,
-                                    parse_mode="HTML", reply_markup=_keyboard() if game.status == "open" else None)
+                                    parse_mode="HTML", reply_markup=_keyboard(game))
     except Exception as exc:
         if "not modified" not in str(exc):
             log.info("Не обновил список игры в %s: %s", chat_id, exc)
@@ -89,20 +126,24 @@ async def open_game(message: Message, bot: Bot, kind: str) -> None:
     if busy:
         return await _temp(bot, message, await render("lb_busy", игра=GAME_NAMES[busy.kind]))
     game = logic.Game(kind)
-    sent = await say(bot, chat_id, await list_html(chat_id, game), markup=_keyboard())
+    sent = await say(bot, chat_id, await list_html(chat_id, game), markup=_keyboard(game))
     game.msg_id = sent.message_id
     await store.save(chat_id, game)
+    await _pin(bot, chat_id, game.msg_id)
 
 
 async def close_game(message: Message, bot: Bot) -> bool:
-    chat_id = message.chat.id
+    return await close_list(bot, message.chat.id)
+
+
+async def close_list(bot: Bot, chat_id: int) -> bool:
     game = await store.get(chat_id)
     if game is None or game.status != "open":
         return False
     if game.players() < logic.MIN_PLAYERS:
         game.status = "done"
         await _refresh(bot, chat_id, game)
-        await store.finish(chat_id)
+        await _finish(bot, chat_id, game)
         await say(bot, chat_id, await render("lb_cancel", игроков=game.players(), мин=logic.MIN_PLAYERS))
         return True
     game.status = "run"
@@ -111,6 +152,31 @@ async def close_game(message: Message, bot: Bot) -> bool:
     key = "lb_shoot_start" if game.kind == "shoot" else "lb_roul_closed"
     await say(bot, chat_id, await render(key, **_counts(game)))
     return True
+
+
+async def reopen(bot: Bot, chat_id: int) -> str:
+    """Открыть запись снова, пока игра не пошла. ok, none (нет игры), open (уже открыта), started (поздно)."""
+    game = await store.get(chat_id)
+    if game is None:
+        return "none"
+    if game.status == "open":
+        return "open"
+    if _started(game):
+        return "started"
+    game.status = "open"
+    await store.save(chat_id, game)
+    await _refresh(bot, chat_id, game)
+    await _pin(bot, chat_id, game.msg_id)
+    await say(bot, chat_id, await render("lb_reopened"))
+    return "ok"
+
+
+async def reopen_cmd(message: Message, bot: Bot) -> None:
+    """открыть запись (/open)."""
+    result = await reopen(bot, message.chat.id)
+    if result != "ok":
+        key = {"none": "lb_no_game", "open": "lb_already_open", "started": "lb_cant_reopen"}[result]
+        await _temp(bot, message, await render(key))
 
 
 async def rand(message: Message, bot: Bot, extra: str) -> bool:
@@ -128,7 +194,9 @@ async def rand(message: Message, bot: Bot, extra: str) -> bool:
             return True
         await say(bot, chat_id, await render("lb_roul_win", число=e.num, кто=mention(e.user_id, e.name),
                                              **_counts(game)))
-        await store.finish(chat_id)
+        game.status = "done"
+        await _refresh(bot, chat_id, game)
+        await _finish(bot, chat_id, game)
         return True
     if game.turn:   # админ не стал ждать: прошлый стрелок молча выбывает
         game.kill(game.turn)
@@ -160,7 +228,7 @@ async def _maybe_win(bot: Bot, chat_id: int, game: logic.Game) -> bool:
     await _refresh(bot, chat_id, game)   # итоговый список: ✅ победитель, остальные ❌
     e = next(x for x in game.entries if x.user_id == uid)
     await say(bot, chat_id, await render("lb_shoot_win", кто=mention(uid, e.name), **_counts(game)))
-    await store.finish(chat_id)
+    await _finish(bot, chat_id, game)
     return True
 
 
@@ -223,7 +291,7 @@ async def _end(bot: Bot, chat_id: int) -> bool:
         return False
     game.status = "done"
     await _refresh(bot, chat_id, game)   # кнопки записи у списка убираем
-    await store.finish(chat_id)          # вместе с игрой уходят список, ход и временные топы
+    await _finish(bot, chat_id, game)    # открепляем; вместе с игрой уходят список, ход и временные топы
     await say(bot, chat_id, await render("lb_ended"))
     return True
 
@@ -349,6 +417,19 @@ async def on_button(cb: CallbackQuery, bot: Bot) -> None:
             pass
         if target is not None:
             await _shoot(bot, chat_id, game, target, at_random=True)
+        return
+    if kind in ("c", "o", "e"):   # закрыть, открыть снова, завершить: только админы
+        if not await rights.user_can(bot, chat_id, u.id, None):
+            return await cb.answer("Только для администраторов", show_alert=True)
+        if kind == "o" and _started(game):
+            return await cb.answer(await render("lb_cant_reopen"), show_alert=True)
+        await cb.answer()
+        if kind == "c":
+            await close_list(bot, chat_id)
+        elif kind == "e":
+            await _end(bot, chat_id)
+        else:
+            await reopen(bot, chat_id)
         return
     if game.status != "open" or msg.message_id != game.msg_id:
         return await cb.answer("Запись уже закрыта", show_alert=True)
