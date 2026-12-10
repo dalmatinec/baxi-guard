@@ -70,8 +70,9 @@ TEXTS = {
 }
 
 BTN_JOIN, BTN_AGAIN, BTN_LEAVE, BTN_RANDOM = "✋ Записаться", "➕ Ещё раз", "🚪 Отписаться", "🎲 Наугад"
-BTN_ROUL, BTN_SHOOT, BTN_END = "🎰 Рулетка", "🔫 Перестрелка", "⛔ Завершить игру"
-BTN_CLOSE, BTN_REOPEN = "🔒 Закрыть запись", "🔓 Открыть запись"
+# подписи короткие: по 2 в ряд длинные слова Telegram обрезает
+BTN_ROUL, BTN_SHOOT, BTN_END = "🎰 Рулетка", "🔫 Перестрелка", "⛔ Завершить"
+BTN_CLOSE, BTN_REOPEN = "🔒 Закрыть", "🔓 Открыть"
 GAME_NAMES = {"roul": "🎰 Рулетка", "shoot": "🔫 Перестрелка"}
 
 
