@@ -46,15 +46,23 @@ def _counts(game: logic.Game) -> dict:
 async def list_html(chat_id: int, game: logic.Game) -> str:
     top_ids, debt_ids = await tops.ids(chat_id), await debts.debtors(chat_id)
     sep = await render("lb_sep")
+    marks = game.kind == "shoot" and game.status in ("run", "done")   # в перестрелке: ✅ живые, ❌ выбывшие
     lines = []
     for e in game.entries:
         tags = (" 🥇" if e.user_id in top_ids else " ⭐" if e.user_id in game.vtops else "") \
             + (" 💸" if e.user_id in debt_ids else "")
         second = " · 2-я запись" if game.nums_of(e.user_id)[0] != e.num else ""
-        lines.append(f"{e.num}. {mention(e.user_id, e.name)}{tags}{second}")
-    joined = (f"\n{sep}\n" if sep else "\n").join(lines)
-    key = "lb_roul_open" if game.kind == "roul" else "lb_shoot_open"
-    return await render(key, список=joined or "пока никого", **_counts(game))
+        line = f"{e.num}. {mention(e.user_id, e.name)}{tags}{second}"
+        if marks:
+            line = f"✅ {line}" if e.alive else f"❌ <s>{line}</s>"
+        lines.append(line)
+    joined = (f"\n{sep}\n" if sep else "\n").join(lines) or "пока никого"
+    if game.status == "open":
+        key = "lb_roul_open" if game.kind == "roul" else "lb_shoot_open"
+        return await render(key, список=joined, **_counts(game))
+    if game.kind == "shoot":   # запись закрыта: шапка про игру, а не про запись
+        return await render("lb_shoot_live", список=joined, живых=len(game.alive()), записей=len(game.entries))
+    return await render("lb_roul_live", список=joined, записей=len(game.entries))
 
 
 async def _refresh(bot: Bot, chat_id: int, game: logic.Game) -> None:
@@ -125,6 +133,7 @@ async def rand(message: Message, bot: Bot, extra: str) -> bool:
     if game.turn:   # админ не стал ждать: прошлый стрелок молча выбывает
         game.kill(game.turn)
         game.turn = 0
+        await _refresh(bot, chat_id, game)
         if await _maybe_win(bot, chat_id, game):
             return True
     e = game.draw(top)
@@ -147,6 +156,8 @@ async def _maybe_win(bot: Bot, chat_id: int, game: logic.Game) -> bool:
     if uid is None:
         await store.save(chat_id, game)
         return False
+    game.status = "done"
+    await _refresh(bot, chat_id, game)   # итоговый список: ✅ победитель, остальные ❌
     e = next(x for x in game.entries if x.user_id == uid)
     await say(bot, chat_id, await render("lb_shoot_win", кто=mention(uid, e.name), **_counts(game)))
     await store.finish(chat_id)
@@ -171,6 +182,7 @@ async def _timeout(bot: Bot, chat_id: int, turn: int, ts: float) -> None:
     game.kill(turn)
     game.turn = 0
     await store.save(chat_id, game)
+    await _refresh(bot, chat_id, game)
     await say(bot, chat_id, await render("lb_timeout", кто=mention(e.user_id, e.name), номер=turn))
     await _maybe_win(bot, chat_id, game)
 
@@ -180,6 +192,7 @@ async def _shoot(bot: Bot, chat_id: int, game: logic.Game, target: logic.Entry, 
     game.kill(target.num)
     game.turn = 0
     await store.save(chat_id, game)
+    await _refresh(bot, chat_id, game)
     await say(bot, chat_id, await render("lb_shot_rand" if at_random else "lb_shot",
                                          стрелок=mention(shooter.user_id, shooter.name),
                                          цель=mention(target.user_id, target.name), номер=target.num))
