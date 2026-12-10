@@ -28,6 +28,10 @@ RIGHT = {"mute": RESTRICT, "unmute": RESTRICT, "warn": RESTRICT, "unwarn": RESTR
 ANY_ADMIN = {"wl", "unwl", "wls", "fwd", "unfwd", "fwds", "tr", "deltr", "dolg", "deldolg", "addtop", "deltop",
              "roul", "shoot", "close", "rand"}
 PUBLIC = {"ping", "id", "trs", "dolgs", "tops", "fc"}
+# защита от спама командами: один человек не чаще раза в 10 сек, одна и та же команда в чате не чаще раза в 3 сек.
+# Лишние молча пропускаем, чтобы бот не ловил лимиты Telegram и его не считали спамером
+USER_GAP = logic.Cooldown(10)
+CHAT_GAP = logic.Cooldown(3)
 PUNISH = {"mute", "warn", "ban", "kick"}
 TOO_OLD = 48 * 3600
 
@@ -54,6 +58,10 @@ async def on_command(message: Message, bot: Bot, mod: logic.Parsed, chat_row=Non
                                          or (action == "pin" and args.extra.lower() != "тихо")):
         raise SkipHandler   # «дел по горло», «пин мне скинь»: обычный разговор, не команда
     if action in PUBLIC:
+        uid = message.from_user.id if message.from_user else 0
+        if not rights.is_owner(uid) and not (USER_GAP.allow((message.chat.id, uid, action))
+                                             and CHAT_GAP.allow((message.chat.id, action))):
+            return
         return await _public(message, bot, action)
     if action == "warns":
         return await _warns(message, bot, args)

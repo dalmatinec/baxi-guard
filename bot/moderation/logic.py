@@ -2,6 +2,7 @@
 Без Telegram и базы, всё проверяется тестами в tests/test_moderation.py."""
 
 import re
+import time
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -183,3 +184,20 @@ def days_ago(ts: float, now: float, today: str = "сегодня") -> str:
     """Сколько висит: «сегодня», «1 дн», «12 дн». today: что писать, если меньше суток."""
     days = int((now - ts) // 86400)
     return today if days <= 0 else f"{days} дн"
+
+
+class Cooldown:
+    """Не чаще раза в gap секунд на ключ. Ключи старше часа сами забываются."""
+
+    def __init__(self, gap: float):
+        self.gap = gap
+        self._last: dict = {}
+
+    def allow(self, key, now: float | None = None) -> bool:
+        now = time.monotonic() if now is None else now
+        if now - self._last.get(key, -1e9) < self.gap:
+            return False
+        self._last[key] = now
+        if len(self._last) > 5000:
+            self._last = {k: v for k, v in self._last.items() if now - v < 3600}
+        return True

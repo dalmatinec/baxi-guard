@@ -47,6 +47,12 @@ CREATE TABLE IF NOT EXISTS mod_strikes (
     ts          REAL    NOT NULL
 );
 CREATE INDEX IF NOT EXISTS mod_strikes_user ON mod_strikes (chat_id, user_id, kind, ts);
+CREATE INDEX IF NOT EXISTS mod_strikes_ts ON mod_strikes (ts);
+CREATE INDEX IF NOT EXISTS mod_actions_ts ON mod_actions (ts);
+CREATE INDEX IF NOT EXISTS mod_people_kind ON mod_people (chat_id, kind);
+-- поиск цели по @username: без индекса это проход по всей таблице людей
+CREATE INDEX IF NOT EXISTS users_uname ON users (lower(username));
+CREATE INDEX IF NOT EXISTS dm_users_uname ON dm_users (lower(username));
 """
 
 JOURNAL_DAYS = 90
@@ -88,7 +94,13 @@ async def init() -> None:
 
 # ---------- настройки ----------
 
+_cache: dict[int, dict] = {}   # настройки читаются на каждое сообщение: держим в памяти, меняются через set_setting
+
+
 async def settings(chat_id: int) -> dict:
+    hit = _cache.get(chat_id)
+    if hit is not None:
+        return dict(hit)
     async with db.conn().execute("SELECT data FROM mod_settings WHERE chat_id = ?", (chat_id,)) as cur:
         row = await cur.fetchone()
     data = dict(DEFAULTS)
@@ -97,7 +109,16 @@ async def settings(chat_id: int) -> dict:
             data.update(json.loads(row[0] or "{}"))
         except ValueError:
             pass
-    return data
+    _cache[chat_id] = data
+    return dict(data)
+
+
+def forget(chat_id: int | None = None) -> None:
+    """Сбросить кэш настроек (после переноса чата или восстановления базы)."""
+    if chat_id is None:
+        _cache.clear()
+    else:
+        _cache.pop(chat_id, None)
 
 
 async def set_setting(chat_id: int, key: str, value) -> None:
@@ -106,6 +127,7 @@ async def set_setting(chat_id: int, key: str, value) -> None:
     await db.conn().execute("INSERT OR REPLACE INTO mod_settings (chat_id, data) VALUES (?, ?)",
                             (chat_id, json.dumps(data, ensure_ascii=False)))
     await db.conn().commit()
+    _cache[chat_id] = data
 
 
 # ---------- предупреждения ----------

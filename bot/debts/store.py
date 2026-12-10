@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS debts (
     closed      REAL    NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS debts_chat ON debts (chat_id, closed);
+CREATE INDEX IF NOT EXISTS debts_user ON debts (chat_id, user_id, closed);
 """
 
 

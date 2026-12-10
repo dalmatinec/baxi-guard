@@ -79,3 +79,11 @@ def test_texts_have_no_long_dash_or_guillemets():
     from bot.moderation import texts
     for key, (_, _, default, _) in texts.TEXTS.items():
         assert "—" not in default and "«" not in default and "»" not in default, key
+
+
+def test_cooldown():
+    c = logic.Cooldown(10)
+    assert c.allow("a", now=100)
+    assert not c.allow("a", now=105)
+    assert c.allow("b", now=105)
+    assert c.allow("a", now=111)

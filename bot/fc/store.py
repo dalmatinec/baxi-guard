@@ -20,6 +20,9 @@ CREATE TABLE IF NOT EXISTS fc_total (
     n           INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (chat_id, user_id)
 );
+CREATE INDEX IF NOT EXISTS fc_buckets_time ON fc_buckets (chat_id, bucket);   -- топ за час, день, неделю
+CREATE INDEX IF NOT EXISTS fc_buckets_old ON fc_buckets (bucket);             -- чистка старых
+CREATE INDEX IF NOT EXISTS fc_total_top ON fc_total (chat_id, n DESC);        -- топ за всё время
 """
 _pruned = 0.0
 
@@ -40,6 +43,7 @@ async def add(chat_id: int, user_id: int) -> None:
     if now - _pruned > 3600:
         _pruned = now
         await db.conn().execute("DELETE FROM fc_buckets WHERE bucket < ?", (int((now - KEEP_DAYS * 86400) // BUCKET),))
+        await db.conn().execute("PRAGMA optimize")   # раз в час: SQLite обновляет статистику индексов
     await db.conn().commit()
 
 

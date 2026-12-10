@@ -11,11 +11,15 @@ MOVE_TABLES = ("mod_settings", "mod_warns", "mod_actions", "mod_people", "mod_st
 
 
 async def migrate(old_id: int, new_id: int) -> None:
+    from bot.moderation import store
+    store.forget()
     for table in MOVE_TABLES:
         await db.conn().execute(f"UPDATE OR IGNORE {table} SET chat_id = ? WHERE chat_id = ?", (new_id, old_id))
 
 
 async def copy(src: int, dst: int) -> None:
+    from bot.moderation import store
+    store.forget()
     c = db.conn()
     await c.execute("INSERT OR IGNORE INTO mod_settings (chat_id, data) SELECT ?, data FROM mod_settings "
                     "WHERE chat_id = ?", (dst, src))

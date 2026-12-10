@@ -149,8 +149,17 @@ async def _maybe_win(bot: Bot, chat_id: int, game: logic.Game) -> bool:
     return True
 
 
+async def resume(bot: Bot) -> None:
+    """После перезапуска: у стрелка, который не успел походить, таймер идёт дальше с того же места."""
+    for chat_id, game in (await store.running()).items():
+        if game.kind == "shoot" and game.turn:
+            task = asyncio.create_task(_timeout(bot, chat_id, game.turn, game.turn_ts))
+            _tasks.add(task)
+            task.add_done_callback(_tasks.discard)
+
+
 async def _timeout(bot: Bot, chat_id: int, turn: int, ts: float) -> None:
-    await asyncio.sleep(logic.TURN_SECONDS)
+    await asyncio.sleep(max(0.0, ts + logic.TURN_SECONDS - time.time()))
     game = await store.get(chat_id)
     if game is None or game.turn != turn or game.turn_ts != ts:
         return

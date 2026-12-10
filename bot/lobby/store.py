@@ -52,3 +52,9 @@ async def finish(chat_id: int) -> None:
     _games.pop(chat_id, None)
     await db.conn().execute("DELETE FROM lobby_games WHERE chat_id = ?", (chat_id,))
     await db.conn().commit()
+
+
+async def running() -> dict[int, Game]:
+    """Все идущие игры: после перезапуска бота заново заводим таймеры ходов."""
+    await _load()
+    return {cid: g for cid, g in _games.items() if g.status == "run"}

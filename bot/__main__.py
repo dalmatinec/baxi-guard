@@ -7,7 +7,7 @@ from aiogram import Bot, Dispatcher
 from aiogram.fsm.storage.memory import MemoryStorage
 
 from bot import ai, config, db, handlers
-from bot.middlewares import CommandResetsState, GroupTracker
+from bot.middlewares import CallbackThrottle, CommandResetsState, GroupTracker
 from bot.services.out import sanitize_requests
 from bot.services import adorders, ads, daily, emoji, stars
 from bot.services.commands_menu import set_commands
@@ -42,7 +42,10 @@ async def main() -> None:
     dp = Dispatcher(storage=MemoryStorage())
     dp.message.outer_middleware(CommandResetsState())
     dp.message.outer_middleware(GroupTracker())
+    dp.callback_query.outer_middleware(CallbackThrottle())   # защита от многократных нажатий
     dp.include_router(handlers.setup())
+    from bot.services import errors
+    dp.errors.register(errors.on_error)   # любая ошибка в обработчике: в лог и владельцу, бот работает дальше
 
     me = None
     for attempt in range(30):   # Telegram не отвечает (сеть сервера): ждём и пробуем, а не падаем
@@ -70,6 +73,8 @@ async def main() -> None:
     from bot.services import creator
     await creator.refresh(bot, force=True)   # все юзернеймы создателя, в том числе NFT
 
+    from bot.lobby import handlers as lobby
+    await lobby.resume(bot)   # таймеры ходов в перестрелке после перезапуска
     scheduler = asyncio.create_task(ads.run_scheduler(bot))
     planner = asyncio.create_task(daily.run_scheduler(bot))
     orders = asyncio.create_task(adorders.run_scheduler(bot))

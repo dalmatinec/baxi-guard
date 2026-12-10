@@ -41,7 +41,12 @@ async def exempt(bot: Bot, message: Message) -> bool:
     return await store.people_has(message.chat.id, u.id, "wl")
 
 
+NOTICE_GAP = mlogic.Cooldown(4)   # уведомление «удалено» в чате не чаще раза в 4 сек, удаление при этом идёт всегда
+
+
 async def _notice(bot: Bot, chat_id: int, html: str, ttl: int, markup=None) -> None:
+    if not NOTICE_GAP.allow(chat_id):
+        return
     try:
         sent = await say(bot, chat_id, html, markup=markup)
         if ttl:

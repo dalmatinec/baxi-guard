@@ -123,3 +123,37 @@ class GroupTracker(BaseMiddleware):
         except Exception:
             log.exception("Не удалось записать сообщение в базу")
         return await handler(event, data)
+
+
+class CallbackThrottle(BaseMiddleware):
+    """Защита от многократных нажатий: та же кнопка того же человека чаще раза в секунду и больше 8 нажатий
+    за 5 секунд молча гасятся. Так кнопки записи, отмены мута и периодов ФК не задваиваются, а бот не ловит
+    лимиты Telegram от одного любителя потыкать."""
+
+    SAME_GAP, BURST, WINDOW = 1.0, 8, 5.0
+
+    def __init__(self):
+        self._last: dict[tuple, float] = {}
+        self._hits: dict[int, list[float]] = {}
+
+    async def __call__(self, handler, event, data):
+        import time
+        now = time.monotonic()
+        uid = event.from_user.id if event.from_user else 0
+        msg_id = event.message.message_id if event.message else 0
+        key = (uid, msg_id, event.data)
+        hits = [t for t in self._hits.get(uid, []) if now - t < self.WINDOW]
+        if now - self._last.get(key, 0) < self.SAME_GAP or len(hits) >= self.BURST:
+            try:
+                await event.answer()
+            except Exception:
+                pass
+            return None
+        self._last[key] = now
+        hits.append(now)
+        self._hits[uid] = hits
+        if len(self._last) > 5000:   # не копим память
+            self._last = {k: v for k, v in self._last.items() if now - v < 60}
+            self._hits = {k: v for k, v in self._hits.items() if v and now - v[-1] < 60}
+        return await handler(event, data)
+

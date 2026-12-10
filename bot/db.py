@@ -454,6 +454,10 @@ async def connect() -> None:
     _db.row_factory = aiosqlite.Row
     await _db.execute("PRAGMA journal_mode=WAL")
     await _db.execute("PRAGMA synchronous=NORMAL")
+    await _db.execute("PRAGMA busy_timeout=5000")    # занято (бэкап): ждём до 5 сек, а не падаем
+    await _db.execute("PRAGMA cache_size=-20000")    # 20 МБ кэша страниц в памяти
+    await _db.execute("PRAGMA temp_store=MEMORY")    # временные таблицы сортировок в памяти
+    await _db.execute("PRAGMA mmap_size=134217728")  # читать базу через память, до 128 МБ
     await _db.executescript(SCHEMA)
     await _migrate()
     # таблицы новых фишек: каждая создаёт свои в своей папке
@@ -482,6 +486,10 @@ async def _migrate() -> None:
 
 async def close() -> None:
     if _db is not None:
+        try:
+            await _db.execute("PRAGMA optimize")   # SQLite сам обновит статистику индексов
+        except Exception:
+            pass
         await _db.close()
 
 
