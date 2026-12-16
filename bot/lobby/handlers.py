@@ -4,6 +4,7 @@
 import asyncio
 import logging
 import re
+import secrets
 import time
 
 from aiogram import Bot, F, Router
@@ -179,24 +180,30 @@ async def reopen_cmd(message: Message, bot: Bot) -> None:
         await _temp(bot, message, await render(key))
 
 
+PLAIN_MAX = 1_000_000
+
+
 async def rand(message: Message, bot: Bot, extra: str) -> bool:
-    """False, если в чате нет идущей игры: тогда «рандом 30» работает как обычный рандом."""
+    """Рандом админа. Идёт игра: ход в ней. Игры нет: «рандом 30» просто даёт число от 1 до 30.
+    Сколько угодно раз подряд. False только для «рандом» без числа вне игры: это болтовня."""
     chat_id = message.chat.id
     game = await store.get(chat_id)
-    if game is None or game.status != "run":
-        return False
-    m = re.match(r"^\s*(\d{1,6})\s*$", extra or "")
+    m = re.match(r"^\s*(\d{1,7})\s*$", extra or "")
     top = int(m.group(1)) if m else None
-    if game.kind == "roul":
+    if game is None or game.status != "run":
+        if not top:
+            return False
+        if top > PLAIN_MAX:
+            await _temp(bot, message, f"🎲 Максимум {PLAIN_MAX}, например: рандом 100")
+            return True
+        await say(bot, chat_id, f"🎲 Рандом: <b>{secrets.randbelow(top) + 1}</b>", reply_to=message)
+        return True
+    if game.kind == "roul":   # рулетка не кончается сама: рандом сколько угодно раз, конец кнопкой Завершить
         e = game.draw(top)
         if e is None:
             await _temp(bot, message, await render("lb_no_range", число=top))
             return True
-        await say(bot, chat_id, await render("lb_roul_win", число=e.num, кто=mention(e.user_id, e.name),
-                                             **_counts(game)))
-        game.status = "done"
-        await _refresh(bot, chat_id, game)
-        await _finish(bot, chat_id, game)
+        await say(bot, chat_id, await render("lb_roul_pick", число=e.num, кто=mention(e.user_id, e.name)))
         return True
     if game.turn:   # админ не стал ждать: прошлый стрелок молча выбывает
         game.kill(game.turn)
