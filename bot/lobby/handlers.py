@@ -203,7 +203,7 @@ async def rand(message: Message, bot: Bot, extra: str) -> bool:
         if e is None:
             await _temp(bot, message, await render("lb_no_range", число=top))
             return True
-        await say(bot, chat_id, await render("lb_roul_pick", число=e.num, кто=mention(e.user_id, e.name)))
+        await say(bot, chat_id, await render("lb_roul_pick", число=e.num))
         return True
     if game.turn:   # админ не стал ждать: прошлый стрелок молча выбывает
         game.kill(game.turn)
